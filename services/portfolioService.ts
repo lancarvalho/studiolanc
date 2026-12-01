@@ -152,6 +152,19 @@ function isMissingColumnError(error: { code?: string; message?: string } | null)
   );
 }
 
+function isMissingTableError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === '42P01' ||
+    error.code === 'PGRST205' ||
+    Boolean(
+      error.message &&
+        (/could not find the table/i.test(error.message) ||
+          /relation .* does not exist/i.test(error.message))
+    )
+  );
+}
+
 function mapProfileFromRow(row: ProfileRow): Profile {
   return {
     name: row.name,
@@ -287,7 +300,7 @@ export async function fetchPortfolioFromSupabase(): Promise<{
   if (resumeRes.error) {
     console.error('Erro ao buscar currículo no Supabase:', resumeRes.error.message);
   }
-  if (experiencesRes.error && experiencesRes.error.code !== '42P01') {
+  if (experiencesRes.error && !isMissingTableError(experiencesRes.error)) {
     console.error('Erro ao buscar trajetória no Supabase:', experiencesRes.error.message);
   }
 
@@ -452,7 +465,7 @@ export async function upsertExperienceToSupabase(
   );
 
   if (error) {
-    if (error.code === '42P01' || /experiences/i.test(error.message)) {
+    if (isMissingTableError(error) || /experiences/i.test(error.message)) {
       throw new Error(
         'A tabela experiences ainda não foi criada. Execute o SQL do Bloco 2 no Supabase.'
       );
@@ -658,7 +671,7 @@ export async function submitContactMessageToSupabase(input: {
   });
 
   if (error) {
-    if (error.code === '42P01' || /contact_messages/i.test(error.message)) {
+    if (isMissingTableError(error) || /contact_messages/i.test(error.message)) {
       throw new Error(
         'A tabela de mensagens ainda não foi criada no Supabase. Use o e-mail direto enquanto finaliza o SQL.'
       );
@@ -677,7 +690,7 @@ export async function fetchContactMessagesFromSupabase(): Promise<ContactMessage
     .order('created_at', { ascending: false });
 
   if (error) {
-    if (error.code === '42P01') return [];
+    if (isMissingTableError(error)) return [];
     throw new Error('Não foi possível carregar as mensagens de contato.');
   }
 
