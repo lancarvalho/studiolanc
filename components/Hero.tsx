@@ -33,7 +33,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
   return (
     <section
       id="home"
-      className="relative pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 overflow-hidden scroll-mt-20"
+      className="relative pt-24 sm:pt-28 pb-12 sm:pb-16 px-4 sm:px-6 lg:px-8 overflow-hidden scroll-mt-20"
     >
       {/* Subtle architectural background atmosphere */}
       <div className="pointer-events-none absolute inset-0 subtle-grid opacity-60 -z-20" />
@@ -41,17 +41,17 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
 
       <div className="max-w-7xl mx-auto">
         {/* 2-Column Editorial Split */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           {/* Left Column: Typographic Hierarchy */}
-          <div className="lg:col-span-7 flex flex-col justify-between py-2">
+          <div className="lg:col-span-7 flex flex-col justify-between py-1">
             <div>
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-400 mb-6">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-400 mb-5">
                 <span className="font-medium text-slate-200">{profile.name}</span>
                 <span aria-hidden="true" className="text-slate-600">·</span>
                 <span>{profile.subtitle}</span>
               </div>
 
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-bold tracking-tight text-white leading-[1.06] mb-6 max-w-2xl [text-wrap:balance]">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-white leading-[1.06] mb-5 max-w-2xl [text-wrap:balance]">
                 {hasSplitHighlight ? (
                   <>
                     {titleWords.slice(0, -2).join(' ')}{' '}
@@ -64,7 +64,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
                 )}
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-300/90 max-w-xl leading-relaxed mb-9">
+              <p className="text-base sm:text-lg text-slate-300/90 max-w-xl leading-relaxed mb-7">
                 {profile.bio}
               </p>
             </div>
@@ -106,7 +106,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
               <div className="flex flex-col justify-between h-full rounded-2xl bg-[#0D121F] border border-white/[0.09] overflow-hidden">
                 {/* Preview Media */}
                 <div className="relative aspect-[16/10] w-full bg-[#12192B] overflow-hidden border-b border-white/[0.08]">
-                  {!failedThumbIds[activeProject.id] ? (
+                  {activeProject.thumbnailUrl && !failedThumbIds[activeProject.id] ? (
                     <img
                       src={activeProject.thumbnailUrl}
                       alt={`Prévia do projeto ${activeProject.name}`}

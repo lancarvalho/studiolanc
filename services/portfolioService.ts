@@ -3,6 +3,13 @@ import { Profile, Project, ResumeConfig } from '../types';
 import { sanitizeFriendlySlug } from '../utils/pdfStorage';
 
 const RESUMES_BUCKET = 'resumes';
+const PROJECT_COVERS_BUCKET = 'project-covers';
+
+export function buildAutoThumbnailUrl(deployUrl: string): string {
+  const clean = deployUrl.trim();
+  if (!clean) return '';
+  return `https://s0.wp.com/mshots/v1/${encodeURIComponent(clean)}?w=1200&h=750`;
+}
 
 interface ProfileRow {
   id: string;
@@ -292,3 +299,46 @@ export async function removeResumePdfFromSupabaseStorage(storagePath?: string): 
     console.error('Erro ao remover arquivo anterior no Storage:', error.message);
   }
 }
+
+export async function uploadProjectCoverToSupabaseStorage(file: File): Promise<string> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+
+  const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  if (!allowedTypes.has(file.type)) {
+    throw new Error('Envie uma imagem JPG, PNG ou WEBP.');
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error('A imagem excede o limite de 10 MB.');
+  }
+
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const safeBase =
+    file.name
+      .replace(/\.[^.]+$/, '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 50) || 'cover';
+
+  const objectPath = `covers/${safeBase}-${Date.now()}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from(PROJECT_COVERS_BUCKET)
+    .upload(objectPath, file, {
+      contentType: file.type,
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+  if (error) {
+    throw new Error(
+      'Não foi possível enviar a imagem. Execute o trecho do bucket project-covers em supabase/schema.sql.'
+    );
+  }
+
+  const { data } = supabase.storage.from(PROJECT_COVERS_BUCKET).getPublicUrl(objectPath);
+  return data.publicUrl;
+}
+

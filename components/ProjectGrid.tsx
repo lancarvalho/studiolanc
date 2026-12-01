@@ -159,7 +159,7 @@ const ProjectGrid: React.FC = () => {
             className="w-full max-w-3xl rounded-2xl bg-[#0D121F] border border-white/10 overflow-hidden shadow-2xl shadow-black/60"
           >
             <div className="relative aspect-[16/9] w-full bg-[#12192B] border-b border-white/[0.08]">
-              {!modalImageError ? (
+              {selectedProject.thumbnailUrl && !modalImageError ? (
                 <img
                   src={selectedProject.thumbnailUrl}
                   alt={`Prévia ampliada de ${selectedProject.name}`}

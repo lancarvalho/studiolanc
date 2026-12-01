@@ -25,7 +25,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) => {
         aria-label={`Ver detalhes do projeto ${project.name}`}
         className="aspect-[16/10] w-full overflow-hidden bg-[#12192B] relative block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
       >
-        {!imageError ? (
+        {project.thumbnailUrl && !imageError ? (
           <img
             src={project.thumbnailUrl}
             alt={`Captura do projeto ${project.name}`}

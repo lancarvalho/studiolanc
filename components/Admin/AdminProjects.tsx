@@ -1,7 +1,22 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useApp } from '../../AppContext';
-import { Plus, Trash2, Edit2, X, Check, Star, AlertCircle } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  Edit2,
+  X,
+  Check,
+  Star,
+  AlertCircle,
+  Upload,
+  RefreshCw,
+  Globe,
+} from 'lucide-react';
 import { Project } from '../../types';
+import {
+  buildAutoThumbnailUrl,
+  uploadProjectCoverToSupabaseStorage,
+} from '../../services/portfolioService';
 
 const AdminProjects: React.FC = () => {
   const { projects, addProject, deleteProject, editProject } = useApp();
@@ -9,7 +24,9 @@ const AdminProjects: React.FC = () => {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -19,6 +36,7 @@ const AdminProjects: React.FC = () => {
     year: String(new Date().getFullYear()),
     githubUrl: '',
     deployUrl: '',
+    thumbnailUrl: '',
     featured: false,
   });
 
@@ -34,6 +52,7 @@ const AdminProjects: React.FC = () => {
         year: project.year || String(new Date().getFullYear()),
         githubUrl: project.githubUrl,
         deployUrl: project.deployUrl,
+        thumbnailUrl: project.thumbnailUrl || '',
         featured: Boolean(project.featured),
       });
     } else {
@@ -46,16 +65,38 @@ const AdminProjects: React.FC = () => {
         year: String(new Date().getFullYear()),
         githubUrl: '',
         deployUrl: '',
+        thumbnailUrl: '',
         featured: false,
       });
     }
     setIsModalOpen(true);
   };
 
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setErrorMsg('');
+    try {
+      setIsUploadingCover(true);
+      const uploadedUrl = await uploadProjectCoverToSupabaseStorage(file);
+      setFormData((prev) => ({ ...prev, thumbnailUrl: uploadedUrl }));
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Não foi possível enviar a imagem de capa.'
+      );
+    } finally {
+      setIsUploadingCover(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    const thumbnail = `https://s0.wp.com/mshots/v1/${formData.deployUrl.trim()}?w=800`;
+
+    const deployUrl = formData.deployUrl.trim();
+    const thumbnail = formData.thumbnailUrl.trim();
     const stack = formData.stackText
       .split(',')
       .map((item) => item.trim())
@@ -68,7 +109,7 @@ const AdminProjects: React.FC = () => {
       stack,
       year: formData.year.trim() || String(new Date().getFullYear()),
       githubUrl: formData.githubUrl.trim(),
-      deployUrl: formData.deployUrl.trim(),
+      deployUrl,
       featured: formData.featured,
       thumbnailUrl: thumbnail,
     };
@@ -149,7 +190,7 @@ const AdminProjects: React.FC = () => {
         <table className="w-full text-left min-w-[640px]">
           <thead className="bg-[#0A0F1A] border-b border-white/[0.08]">
             <tr>
-              <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Preview</th>
+              <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Capa</th>
               <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Projeto</th>
               <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Categoria · Ano</th>
               <th className="px-6 py-3.5 text-xs font-medium text-slate-400 text-right">Ações</th>
@@ -159,13 +200,17 @@ const AdminProjects: React.FC = () => {
             {projects.map((project) => (
               <tr key={project.id} className="hover:bg-white/[0.02] transition-colors">
                 <td className="px-6 py-4">
-                  <div className="w-20 aspect-[16/10] rounded-lg overflow-hidden bg-[#12192B] border border-white/[0.08]">
-                    <img
-                      src={project.thumbnailUrl}
-                      alt={project.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
+                  <div className="w-20 aspect-[16/10] rounded-lg overflow-hidden bg-[#12192B] border border-white/[0.08] flex items-center justify-center">
+                    {project.thumbnailUrl ? (
+                      <img
+                        src={project.thumbnailUrl}
+                        alt={project.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Globe size={16} className="text-[#3B82F6]/70" />
+                    )}
                   </div>
                 </td>
                 <td className="px-6 py-4">
@@ -346,6 +391,52 @@ const AdminProjects: React.FC = () => {
                 </div>
               </div>
 
+              {/* Cover / Thumbnail Management */}
+              <div className="space-y-2.5 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-xs font-medium text-slate-400">
+                    Imagem de Capa (opcional — vazio usa capa visual limpa)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={coverInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => void handleCoverUpload(e)}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={isUploadingCover}
+                      onClick={() => coverInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-[#3B82F6] hover:bg-[#3B82F6]/10 rounded-lg transition-colors"
+                    >
+                      <Upload size={13} />
+                      {isUploadingCover ? 'Enviando...' : 'Enviar imagem'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          thumbnailUrl: buildAutoThumbnailUrl(prev.deployUrl),
+                        }))
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/5 rounded-lg transition-colors"
+                    >
+                      <RefreshCw size={13} />
+                      Captura auto
+                    </button>
+                  </div>
+                </div>
+                <input
+                  value={formData.thumbnailUrl}
+                  onChange={(e) => setFormData({ ...formData, thumbnailUrl: e.target.value })}
+                  className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-xs font-mono text-white outline-none transition-colors"
+                  placeholder="https://... ou deixe vazio para capa minimalista do estúdio"
+                />
+              </div>
+
               <label className="flex items-center gap-3 p-3.5 rounded-xl bg-[#070A12] border border-white/[0.08] cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -367,7 +458,7 @@ const AdminProjects: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={isSaving}
+                disabled={isSaving || isUploadingCover}
                 className="w-full py-3.5 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
               >
                 <Check size={18} />

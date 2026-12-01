@@ -205,3 +205,32 @@ drop policy if exists "Admin remove currículo PDF" on storage.objects;
 create policy "Admin remove currículo PDF"
   on storage.objects for delete
   using (bucket_id = 'resumes' and public.is_portfolio_admin());
+
+-- 6. Bucket de Storage para capas personalizadas de Projetos (JPG, PNG, WEBP)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('project-covers', 'project-covers', true, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set
+  public = true,
+  file_size_limit = 10485760,
+  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+
+drop policy if exists "Leitura pública de capas de projetos" on storage.objects;
+create policy "Leitura pública de capas de projetos"
+  on storage.objects for select
+  using (bucket_id = 'project-covers');
+
+drop policy if exists "Admin envia capa de projeto" on storage.objects;
+create policy "Admin envia capa de projeto"
+  on storage.objects for insert
+  with check (bucket_id = 'project-covers' and public.is_portfolio_admin());
+
+drop policy if exists "Admin atualiza capa de projeto" on storage.objects;
+create policy "Admin atualiza capa de projeto"
+  on storage.objects for update
+  using (bucket_id = 'project-covers' and public.is_portfolio_admin())
+  with check (bucket_id = 'project-covers' and public.is_portfolio_admin());
+
+drop policy if exists "Admin remove capa de projeto" on storage.objects;
+create policy "Admin remove capa de projeto"
+  on storage.objects for delete
+  using (bucket_id = 'project-covers' and public.is_portfolio_admin());
