@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../AppContext';
-import { FolderKanban, FileText, UserCog, ArrowUpRight } from 'lucide-react';
+import { FolderKanban, FileText, UserCog, Mail, ArrowUpRight } from 'lucide-react';
 import { AdminTab } from './AdminPanel';
 
 interface AdminDashboardProps {
@@ -12,7 +12,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onNavigateTab,
   onOpenResume,
 }) => {
-  const { projects, resume, resumeMedia, profile } = useApp();
+  const { projects, resume, resumeMedia, profile, messages, unreadMessagesCount } = useApp();
 
   const categoryCount = new Set(projects.map((p) => p.category || 'Projeto Web')).size;
   const resumeSourceLabel =
@@ -30,14 +30,14 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           Olá, {profile.name.split(' ')[0]}
         </h1>
         <p className="text-sm text-slate-400 mt-1">
-          Resumo real dos projetos publicados, currículo em PDF e configurações do portfólio.
+          Resumo real dos projetos publicados, mensagens de contato e currículo em PDF.
         </p>
       </div>
 
       {/* Real Grounded Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-[#0D121F] border border-white/[0.08] p-6 rounded-2xl">
-          <p className="text-xs text-slate-400 mb-3">Projetos no Portfólio</p>
+          <p className="text-xs text-slate-400 mb-3">Projetos & Estudos de Caso</p>
           <p className="font-display text-4xl font-bold text-white tabular-nums">
             {String(projects.length).padStart(2, '0')}
           </p>
@@ -45,6 +45,20 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Distribuídos em <span className="tabular-nums">{categoryCount}</span> categorias
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('messages')}
+          className="text-left bg-[#0D121F] border border-white/[0.08] hover:border-[#3B82F6]/50 p-6 rounded-2xl transition-colors"
+        >
+          <p className="text-xs text-slate-400 mb-3">Caixa de Mensagens</p>
+          <p className="font-display text-4xl font-bold text-white tabular-nums">
+            {String(unreadMessagesCount).padStart(2, '0')}
+          </p>
+          <p className="text-xs text-slate-500 mt-2">
+            Não lidas · <span className="tabular-nums">{messages.length}</span> recebidas no total
+          </p>
+        </button>
 
         <div className="bg-[#0D121F] border border-white/[0.08] p-6 rounded-2xl">
           <p className="text-xs text-slate-400 mb-3">Currículo em PDF</p>
@@ -55,29 +69,21 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Fonte ativa: {resumeSourceLabel}
           </p>
         </div>
-
-        <div className="bg-[#0D121F] border border-white/[0.08] p-6 rounded-2xl">
-          <p className="text-xs text-slate-400 mb-3">Contato Principal</p>
-          <p className="text-base font-semibold text-white truncate">{profile.email}</p>
-          <p className="text-xs text-slate-500 mt-3">
-            {profile.location || 'Brasil'} · Portfólio ativo
-          </p>
-        </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <button
           type="button"
-          onClick={() => onNavigateTab('resume')}
+          onClick={() => onNavigateTab('messages')}
           className="text-left p-6 rounded-2xl bg-[#0D121F] border border-white/[0.08] hover:border-[#3B82F6]/50 transition-colors group"
         >
-          <FileText size={20} className="text-[#3B82F6] mb-4" />
+          <Mail size={20} className="text-[#3B82F6] mb-4" />
           <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
-            Gerenciar Currículo
+            Mensagens
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Envie seu arquivo PDF, ajuste o link amigável /{resume.slug} e confira a pré-visualização.
+            Leia contatos enviados pelo formulário do site e responda por e-mail.
           </p>
         </button>
 
@@ -88,10 +94,24 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         >
           <FolderKanban size={20} className="text-[#3B82F6] mb-4" />
           <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
-            Editar Projetos
+            Projetos & Cases
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Adicione novos projetos, defina categorias, tecnologias e destaques do Hero.
+            Gerencie capas, estudos de caso em /projetos/nome e destaques do Hero.
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('resume')}
+          className="text-left p-6 rounded-2xl bg-[#0D121F] border border-white/[0.08] hover:border-[#3B82F6]/50 transition-colors group"
+        >
+          <FileText size={20} className="text-[#3B82F6] mb-4" />
+          <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
+            Currículo (PDF)
+          </h2>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Atualize seu arquivo PDF e o link amigável /{resume.slug}.
           </p>
         </button>
 
@@ -102,10 +122,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         >
           <UserCog size={20} className="text-[#3B82F6] mb-4" />
           <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
-            Perfil & Bio
+            Perfil & WhatsApp
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Atualize seu título principal, resumo profissional e links de redes sociais.
+            Edite sua bio, redes sociais e configure seu número de WhatsApp.
           </p>
         </button>
       </div>

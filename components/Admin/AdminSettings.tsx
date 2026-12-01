@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../AppContext';
 import { Save, Check, AlertCircle } from 'lucide-react';
+import { buildWhatsAppUrl } from '../../services/portfolioService';
 
 const AdminSettings: React.FC = () => {
   const { profile, updateProfile } = useApp();
@@ -12,6 +13,8 @@ const AdminSettings: React.FC = () => {
   useEffect(() => {
     setFormData(profile);
   }, [profile]);
+
+  const previewWhatsappUrl = buildWhatsAppUrl(formData.whatsapp);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +39,7 @@ const AdminSettings: React.FC = () => {
         <p className="text-xs font-mono text-slate-400 mb-1.5">Identidade Pública</p>
         <h1 className="font-display text-3xl font-bold text-white">Configurações de Perfil</h1>
         <p className="text-sm text-slate-400 mt-1">
-          Atualize as informações exibidas no cabeçalho, hero, rodapé e no PDF automático.
+          Atualize as informações exibidas no cabeçalho, hero, seção de contato, rodapé e no PDF automático.
         </p>
       </div>
 
@@ -114,7 +117,7 @@ const AdminSettings: React.FC = () => {
         </section>
 
         <section className="bg-[#0D121F] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
-          <h2 className="font-display text-lg font-semibold text-white">Links e Redes</h2>
+          <h2 className="font-display text-lg font-semibold text-white">Links e Canais Diretos</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-2">
@@ -136,6 +139,23 @@ const AdminSettings: React.FC = () => {
                 className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-2">
+              WhatsApp (opcional — exibe botão direto na seção de contato e rodapé)
+            </label>
+            <input
+              value={formData.whatsapp || ''}
+              onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
+              placeholder="Ex: (31) 99999-9999 ou 5531999999999"
+              className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm font-mono text-white outline-none transition-colors"
+            />
+            {previewWhatsappUrl && (
+              <p className="text-xs font-mono text-emerald-400/90 mt-2">
+                Link ativo: {previewWhatsappUrl}
+              </p>
+            )}
           </div>
         </section>
 

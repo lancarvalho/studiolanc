@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Lanc Studio — Schema Completo para Supabase Externo (PostgreSQL + RLS + Storage)
--- Execute este script uma única vez no SQL Editor do seu projeto Supabase.
+-- Execute este script no SQL Editor do seu projeto Supabase (100% idempotente).
 -- ============================================================================
 
 -- 1. Lista de e-mails autorizados como administradores do painel
@@ -11,7 +11,6 @@ create table if not exists public.admin_users (
 
 alter table public.admin_users enable row level security;
 
--- Insere o administrador principal (adicione outros e-mails aqui se desejar)
 insert into public.admin_users (email)
 values ('luizaugustobhz@gmail.com')
 on conflict (email) do nothing;
@@ -44,8 +43,11 @@ create table if not exists public.site_profile (
   github_url text not null default '',
   linkedin_url text not null default '',
   email text not null default '',
+  whatsapp text not null default '',
   updated_at timestamptz not null default now()
 );
+
+alter table public.site_profile add column if not exists whatsapp text not null default '';
 
 alter table public.site_profile enable row level security;
 
@@ -65,7 +67,7 @@ create policy "Admin atualiza perfil"
   using (public.is_portfolio_admin())
   with check (public.is_portfolio_admin());
 
-insert into public.site_profile (id, name, title, subtitle, bio, location, github_url, linkedin_url, email)
+insert into public.site_profile (id, name, title, subtitle, bio, location, github_url, linkedin_url, email, whatsapp)
 values (
   'main',
   'Luiz Carvalho',
@@ -75,11 +77,12 @@ values (
   'Belo Horizonte, Brasil',
   'https://github.com/lancarvalho',
   'https://linkedin.com',
-  'luizaugustobhz@gmail.com'
+  'luizaugustobhz@gmail.com',
+  ''
 )
 on conflict (id) do nothing;
 
--- 3. Tabela de Projetos do Portfólio
+-- 3. Tabela de Projetos do Portfólio (com campos de Estudo de Caso)
 create table if not exists public.projects (
   id text primary key,
   name text not null,
@@ -92,9 +95,20 @@ create table if not exists public.projects (
   thumbnail_url text not null,
   featured boolean not null default false,
   sort_order integer not null default 0,
+  role text not null default '',
+  challenge text not null default '',
+  solution text not null default '',
+  architecture text not null default '',
+  results text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.projects add column if not exists role text not null default '';
+alter table public.projects add column if not exists challenge text not null default '';
+alter table public.projects add column if not exists solution text not null default '';
+alter table public.projects add column if not exists architecture text not null default '';
+alter table public.projects add column if not exists results text not null default '';
 
 alter table public.projects enable row level security;
 
@@ -177,7 +191,7 @@ values (
 )
 on conflict (id) do nothing;
 
--- 5. Bucket de Storage para arquivos PDF do Currículo (público para leitura, restrito ao admin para escrita)
+-- 5. Bucket de Storage para arquivos PDF do Currículo
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('resumes', 'resumes', true, 26214400, array['application/pdf'])
 on conflict (id) do update set
@@ -234,3 +248,47 @@ drop policy if exists "Admin remove capa de projeto" on storage.objects;
 create policy "Admin remove capa de projeto"
   on storage.objects for delete
   using (bucket_id = 'project-covers' and public.is_portfolio_admin());
+
+-- 7. Tabela de Mensagens de Contato (envio público validado, leitura/gestão exclusiva do Admin)
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  email text not null,
+  project_type text not null default 'Novo Projeto',
+  message text not null,
+  status text not null default 'unread' check (status in ('unread', 'read', 'archived')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_contact_messages_created_at
+  on public.contact_messages (created_at desc);
+
+alter table public.contact_messages enable row level security;
+
+drop policy if exists "Visitante envia mensagem de contato" on public.contact_messages;
+create policy "Visitante envia mensagem de contato"
+  on public.contact_messages for insert
+  with check (
+    status = 'unread'
+    and char_length(trim(name)) between 2 and 120
+    and char_length(trim(email)) between 5 and 180
+    and email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+    and char_length(trim(project_type)) <= 80
+    and char_length(trim(message)) between 10 and 3000
+  );
+
+drop policy if exists "Admin lê mensagens de contato" on public.contact_messages;
+create policy "Admin lê mensagens de contato"
+  on public.contact_messages for select
+  using (public.is_portfolio_admin());
+
+drop policy if exists "Admin atualiza mensagens de contato" on public.contact_messages;
+create policy "Admin atualiza mensagens de contato"
+  on public.contact_messages for update
+  using (public.is_portfolio_admin())
+  with check (public.is_portfolio_admin());
+
+drop policy if exists "Admin remove mensagens de contato" on public.contact_messages;
+create policy "Admin remove mensagens de contato"
+  on public.contact_messages for delete
+  using (public.is_portfolio_admin());

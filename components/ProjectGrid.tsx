@@ -1,16 +1,16 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Search, X, Github, ArrowUpRight } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Search, X } from 'lucide-react';
 import ProjectCard from './ProjectCard';
-import ProjectCoverFallback from './ProjectCoverFallback';
 import { useApp } from '../AppContext';
-import { Project } from '../types';
 
-const ProjectGrid: React.FC = () => {
+interface ProjectGridProps {
+  onOpenProject: (projectId: string) => void;
+}
+
+const ProjectGrid: React.FC<ProjectGridProps> = ({ onOpenProject }) => {
   const { projects } = useApp();
   const [activeCategory, setActiveCategory] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [modalImageError, setModalImageError] = useState(false);
 
   const categories = useMemo(() => {
     const unique = new Set<string>();
@@ -34,19 +34,11 @@ const ProjectGrid: React.FC = () => {
     });
   }, [projects, activeCategory, searchQuery]);
 
-  // Close modal on Escape
-  useEffect(() => {
-    if (!selectedProject) return;
-    setModalImageError(false);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedProject(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedProject]);
-
   return (
-    <section id="projects" className="py-20 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06] scroll-mt-20">
+    <section
+      id="projects"
+      className="py-20 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-white/[0.06] scroll-mt-20"
+    >
       <div className="max-w-7xl mx-auto">
         {/* Section Header + Filter Controls */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
@@ -139,101 +131,12 @@ const ProjectGrid: React.FC = () => {
               <ProjectCard
                 key={project.id}
                 project={project}
-                onSelect={setSelectedProject}
+                onSelect={(selected) => onOpenProject(selected.id)}
               />
             ))}
           </div>
         )}
       </div>
-
-      {/* Lightbox Detail Modal */}
-      {selectedProject && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="project-modal-title"
-          onClick={() => setSelectedProject(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#04060B]/85 backdrop-blur-sm"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl rounded-2xl bg-[#0D121F] border border-white/10 overflow-hidden shadow-2xl shadow-black/60"
-          >
-            <div className="relative aspect-[16/9] w-full bg-[#12192B] border-b border-white/[0.08]">
-              {selectedProject.thumbnailUrl && !modalImageError ? (
-                <img
-                  src={selectedProject.thumbnailUrl}
-                  alt={`Prévia ampliada de ${selectedProject.name}`}
-                  referrerPolicy="no-referrer"
-                  onError={() => setModalImageError(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <ProjectCoverFallback project={selectedProject} large />
-              )}
-              <button
-                type="button"
-                onClick={() => setSelectedProject(null)}
-                aria-label="Fechar prévia"
-                className="absolute top-4 right-4 p-2 rounded-xl bg-[#070A12]/85 hover:bg-[#070A12] text-slate-200 hover:text-white border border-white/10 transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-6 sm:p-8">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-2">
-                <span>{selectedProject.category || 'Projeto Web'}</span>
-                {selectedProject.year && (
-                  <>
-                    <span aria-hidden="true" className="text-slate-600">·</span>
-                    <span className="tabular-nums">{selectedProject.year}</span>
-                  </>
-                )}
-                <span aria-hidden="true" className="text-slate-600">·</span>
-                <span className="font-mono text-slate-300">
-                  {selectedProject.deployUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-                </span>
-              </div>
-
-              <h3 id="project-modal-title" className="font-display text-2xl sm:text-3xl font-bold text-white mb-3">
-                {selectedProject.name}
-              </h3>
-
-              <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
-                {selectedProject.description}
-              </p>
-
-              {selectedProject.stack && selectedProject.stack.length > 0 && (
-                <p className="text-xs font-mono text-slate-400 mb-6">
-                  Stack: {selectedProject.stack.join(' · ')}
-                </p>
-              )}
-
-              <div className="pt-5 border-t border-white/[0.08] flex flex-wrap items-center justify-end gap-3">
-                <a
-                  href={selectedProject.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Github size={16} />
-                  Ver no GitHub
-                </a>
-                <a
-                  href={selectedProject.deployUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#3B82F6] hover:bg-[#2563EB] rounded-xl transition-colors whitespace-nowrap shrink-0"
-                >
-                  Abrir Aplicação
-                  <ArrowUpRight size={16} />
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 };

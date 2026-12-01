@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Project } from '../types';
-import { Github, ArrowUpRight, Maximize2 } from 'lucide-react';
+import { Github, ArrowUpRight, ArrowRight } from 'lucide-react';
 import ProjectCoverFallback from './ProjectCoverFallback';
 
 interface ProjectCardProps {
@@ -19,7 +19,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) => {
       <button
         type="button"
         onClick={() => onSelect(project)}
-        aria-label={`Ver detalhes do projeto ${project.name}`}
+        aria-label={`Abrir estudo de caso do projeto ${project.name}`}
         className="aspect-[16/10] w-full overflow-hidden bg-[#12192B] relative block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
       >
         {project.thumbnailUrl && !imageError ? (
@@ -35,8 +35,9 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) => {
           <ProjectCoverFallback project={project} />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0D121F]/80 via-transparent to-transparent" />
-        <span className="absolute top-3 right-3 p-2 rounded-lg bg-[#070A12]/75 text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity duration-200 backdrop-blur-sm">
-          <Maximize2 size={14} />
+        <span className="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-[#070A12]/80 text-[11px] font-medium text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity duration-200 backdrop-blur-sm inline-flex items-center gap-1">
+          Estudo de caso
+          <ArrowRight size={12} />
         </span>
       </button>
 
@@ -76,15 +77,25 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) => {
 
         {/* Action Row */}
         <div className="pt-4 border-t border-white/[0.06] flex items-center justify-between gap-3">
-          <a
-            href={project.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 py-1.5"
-          >
-            <Github size={14} />
-            Código
-          </a>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => onSelect(project)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-200 hover:text-white transition-colors whitespace-nowrap shrink-0 py-1.5"
+            >
+              Detalhes
+              <ArrowRight size={13} />
+            </button>
+            <a
+              href={project.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors whitespace-nowrap shrink-0 py-1.5"
+            >
+              <Github size={14} />
+              Código
+            </a>
+          </div>
 
           <a
             href={project.deployUrl}

@@ -1,8 +1,9 @@
 import React from 'react';
-import { Github, Linkedin, Mail, FileText } from 'lucide-react';
+import { Github, Linkedin, Mail, FileText, MessageCircle } from 'lucide-react';
 import { useApp } from '../AppContext';
 import Logo from './Logo';
 import { ViewState } from '../App';
+import { buildWhatsAppUrl } from '../services/portfolioService';
 
 interface FooterProps {
   onNavigate: (view: ViewState) => void;
@@ -11,12 +12,13 @@ interface FooterProps {
 
 const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
   const { profile } = useApp();
+  const whatsappUrl = buildWhatsAppUrl(
+    profile.whatsapp,
+    `Olá ${profile.name.split(' ')[0]}, vim pelo seu portfólio Lanc Studio.`
+  );
 
   return (
-    <footer
-      id="contact"
-      className="py-12 px-4 sm:px-6 lg:px-8 border-t border-white/[0.08] bg-[#05080F] scroll-mt-20"
-    >
+    <footer className="py-12 px-4 sm:px-6 lg:px-8 border-t border-white/[0.08] bg-[#05080F]">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-center gap-8 pb-8">
           {/* Brand */}
@@ -100,6 +102,18 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
             >
               <Linkedin size={18} />
             </a>
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 text-slate-400 hover:text-emerald-400 hover:bg-white/5 rounded-lg transition-colors"
+                title="WhatsApp"
+                aria-label="Conversar no WhatsApp"
+              >
+                <MessageCircle size={18} />
+              </a>
+            )}
             <a
               href={`mailto:${profile.email}`}
               className="p-2 text-slate-400 hover:text-[#3B82F6] hover:bg-white/5 rounded-lg transition-colors"

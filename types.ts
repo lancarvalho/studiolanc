@@ -9,6 +9,11 @@ export interface Project {
   deployUrl: string;
   thumbnailUrl: string;
   featured?: boolean;
+  role?: string;
+  challenge?: string;
+  solution?: string;
+  architecture?: string;
+  results?: string;
 }
 
 export interface Profile {
@@ -20,6 +25,7 @@ export interface Profile {
   githubUrl: string;
   linkedinUrl: string;
   email: string;
+  whatsapp?: string;
 }
 
 export type ResumeSourceType = 'auto' | 'upload' | 'url';
@@ -35,6 +41,18 @@ export interface ResumeConfig {
   fileSize?: number;
   updatedAt: string;
   showInNav: boolean;
+}
+
+export type ContactMessageStatus = 'unread' | 'read' | 'archived';
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  projectType: string;
+  message: string;
+  status: ContactMessageStatus;
+  createdAt: string;
 }
 
 export interface AppState {

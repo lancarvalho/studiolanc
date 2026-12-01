@@ -5,18 +5,21 @@ import ProjectCoverFallback from './ProjectCoverFallback';
 
 interface HeroProps {
   onOpenResume: () => void;
+  onOpenProject: (projectId: string) => void;
 }
 
-const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
+const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
   const { profile, projects, resume } = useApp();
-  const featuredProjects = projects.filter((p) => p.featured).length > 0
-    ? projects.filter((p) => p.featured)
-    : projects.slice(0, 3);
+  const featuredProjects =
+    projects.filter((p) => p.featured).length > 0
+      ? projects.filter((p) => p.featured)
+      : projects.slice(0, 3);
 
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
 
-  const activeProject = featuredProjects[spotlightIndex % Math.max(featuredProjects.length, 1)];
+  const activeProject =
+    featuredProjects[spotlightIndex % Math.max(featuredProjects.length, 1)];
 
   const handleScrollToProjects = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -25,7 +28,9 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
 
   const handleCycle = (direction: -1 | 1) => {
     if (featuredProjects.length <= 1) return;
-    setSpotlightIndex((prev) => (prev + direction + featuredProjects.length) % featuredProjects.length);
+    setSpotlightIndex(
+      (prev) => (prev + direction + featuredProjects.length) % featuredProjects.length
+    );
   };
 
   const titleWords = profile.title.trim().split(/\s+/);
@@ -106,29 +111,38 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
             {activeProject && (
               <div className="flex flex-col justify-between h-full rounded-2xl bg-[#0D121F] border border-white/[0.09] overflow-hidden">
                 {/* Preview Media */}
-                <div className="relative aspect-[16/10] w-full bg-[#12192B] overflow-hidden border-b border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => onOpenProject(activeProject.id)}
+                  aria-label={`Abrir estudo de caso de ${activeProject.name}`}
+                  className="relative aspect-[16/10] w-full bg-[#12192B] overflow-hidden border-b border-white/[0.08] block text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
+                >
                   {activeProject.thumbnailUrl && !failedThumbIds[activeProject.id] ? (
                     <img
                       src={activeProject.thumbnailUrl}
                       alt={`Prévia do projeto ${activeProject.name}`}
                       referrerPolicy="no-referrer"
                       onError={() =>
-                        setFailedThumbIds((prev) => ({ ...prev, [activeProject.id]: true }))
+                        setFailedThumbIds((prev) => ({
+                          ...prev,
+                          [activeProject.id]: true,
+                        }))
                       }
-                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
                     <ProjectCoverFallback project={activeProject} />
                   )}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D121F]/80 via-transparent to-transparent" />
-                </div>
+                </button>
 
                 {/* Spotlight Content */}
                 <div className="p-6 flex flex-col justify-between flex-1 gap-5">
                   <div>
                     <div className="flex items-center justify-between gap-4 mb-2">
                       <span className="text-xs text-slate-400">
-                        Destaque {String((spotlightIndex % featuredProjects.length) + 1).padStart(2, '0')} /{' '}
+                        Destaque{' '}
+                        {String((spotlightIndex % featuredProjects.length) + 1).padStart(2, '0')} /{' '}
                         {String(featuredProjects.length).padStart(2, '0')}
                         {activeProject.category ? ` · ${activeProject.category}` : ''}
                       </span>
@@ -155,7 +169,13 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
                     </div>
 
                     <h2 className="font-display text-2xl font-bold text-white mb-2">
-                      {activeProject.name}
+                      <button
+                        type="button"
+                        onClick={() => onOpenProject(activeProject.id)}
+                        className="text-left hover:text-[#3B82F6] transition-colors"
+                      >
+                        {activeProject.name}
+                      </button>
                     </h2>
                     <p className="text-sm text-slate-400 leading-relaxed line-clamp-2">
                       {activeProject.description}
@@ -163,9 +183,14 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume }) => {
                   </div>
 
                   <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between gap-4">
-                    <span className="text-xs font-mono text-slate-400 truncate">
-                      {activeProject.deployUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onOpenProject(activeProject.id)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Ver estudo de caso
+                      <ArrowRight size={13} />
+                    </button>
                     <a
                       href={activeProject.deployUrl}
                       target="_blank"

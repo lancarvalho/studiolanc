@@ -1,15 +1,25 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Project, Profile, ResumeConfig } from './types';
+import {
+  ContactMessage,
+  ContactMessageStatus,
+  Project,
+  Profile,
+  ResumeConfig,
+} from './types';
 import { INITIAL_PROFILE, INITIAL_PROJECTS, INITIAL_RESUME } from './constants';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
+  deleteContactMessageFromSupabase,
   deleteProjectFromSupabase,
+  fetchContactMessagesFromSupabase,
   fetchPortfolioFromSupabase,
   getPublicResumeStorageUrl,
   removeResumePdfFromSupabaseStorage,
   saveProfileToSupabase,
   saveResumeToSupabase,
+  submitContactMessageToSupabase,
+  updateContactMessageStatusInSupabase,
   uploadResumePdfToSupabaseStorage,
   upsertProjectToSupabase,
 } from './services/portfolioService';
@@ -33,6 +43,9 @@ interface AppContextType {
   projects: Project[];
   resume: ResumeConfig;
   resumeMedia: ResolvedResumeMedia;
+  messages: ContactMessage[];
+  unreadMessagesCount: number;
+  isLoadingMessages: boolean;
   isLoadingPdf: boolean;
   isInitialLoading: boolean;
   isCloudEnabled: boolean;
@@ -47,6 +60,15 @@ interface AppContextType {
   updateResume: (resume: Partial<ResumeConfig>) => Promise<void>;
   uploadResumePdf: (file: File) => Promise<void>;
   removeUploadedResumePdf: () => Promise<void>;
+  refreshMessages: () => Promise<void>;
+  submitContactMessage: (input: {
+    name: string;
+    email: string;
+    projectType: string;
+    message: string;
+  }) => Promise<void>;
+  updateMessageStatus: (id: string, status: ContactMessageStatus) => Promise<void>;
+  deleteMessage: (id: string) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -61,6 +83,11 @@ function hydrateProjects(raw: Project[]): Project[] {
       stack: project.stack && project.stack.length > 0 ? project.stack : base?.stack || ['React', 'TypeScript'],
       year: project.year || base?.year || '2025',
       featured: project.featured ?? base?.featured ?? false,
+      role: project.role || base?.role || '',
+      challenge: project.challenge || base?.challenge || '',
+      solution: project.solution || base?.solution || '',
+      architecture: project.architecture || base?.architecture || '',
+      results: project.results || base?.results || '',
     };
   });
 }
@@ -69,6 +96,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [profile, setProfile] = useState<Profile>(INITIAL_PROFILE);
   const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
   const [resume, setResume] = useState<ResumeConfig>(INITIAL_RESUME);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [isLoadingMessages, setIsLoadingMessages] = useState<boolean>(false);
   const [autoPdfUrl, setAutoPdfUrl] = useState<string>('');
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(isSupabaseConfigured);
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -141,6 +170,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
+  const refreshMessages = useCallback(async () => {
+    if (!isSupabaseConfigured || !authUser) {
+      setMessages([]);
+      return;
+    }
+    setIsLoadingMessages(true);
+    try {
+      const list = await fetchContactMessagesFromSupabase();
+      setMessages(list);
+    } catch (err) {
+      console.error('Erro ao buscar mensagens:', err);
+    } finally {
+      setIsLoadingMessages(false);
+    }
+  }, [authUser]);
+
+  // Load admin inbox messages when authenticated
+  useEffect(() => {
+    if (!authUser) {
+      setMessages([]);
+      return;
+    }
+    void refreshMessages();
+  }, [authUser, refreshMessages]);
+
   // Build automatic fallback PDF whenever profile or projects change
   useEffect(() => {
     const blob = buildDefaultResumePdfBlob(profile, projects);
@@ -180,6 +234,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await supabase.auth.signOut();
     }
     setAuthUser(null);
+    setMessages([]);
   }, []);
 
   const updateProfile = useCallback(async (newProfile: Profile) => {
@@ -187,13 +242,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setProfile({ ...newProfile });
   }, []);
 
-  const addProject = useCallback(
-    async (project: Project) => {
-      await upsertProjectToSupabase(project, 0);
-      setProjects((prev) => [project, ...prev]);
-    },
-    []
-  );
+  const addProject = useCallback(async (project: Project) => {
+    await upsertProjectToSupabase(project, 0);
+    setProjects((prev) => [project, ...prev]);
+  }, []);
 
   const deleteProject = useCallback(async (id: string) => {
     await deleteProjectFromSupabase(id);
@@ -266,8 +318,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setResume(nextResume);
   }, [resume]);
 
+  const submitContactMessage = useCallback(
+    async (input: {
+      name: string;
+      email: string;
+      projectType: string;
+      message: string;
+    }) => {
+      await submitContactMessageToSupabase(input);
+      if (authUser) {
+        void refreshMessages();
+      }
+    },
+    [authUser, refreshMessages]
+  );
+
+  const updateMessageStatus = useCallback(
+    async (id: string, status: ContactMessageStatus) => {
+      await updateContactMessageStatusInSupabase(id, status);
+      setMessages((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, status } : item))
+      );
+    },
+    []
+  );
+
+  const deleteMessage = useCallback(async (id: string) => {
+    await deleteContactMessageFromSupabase(id);
+    setMessages((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const unreadMessagesCount = messages.filter((m) => m.status === 'unread').length;
+
   const storagePublicUrl = getPublicResumeStorageUrl(resume.storagePath);
-  const useFriendlyPdfProxy = Boolean(import.meta.env.PROD && isSupabaseConfigured && storagePublicUrl);
+  const useFriendlyPdfProxy = Boolean(
+    import.meta.env.PROD && isSupabaseConfigured && storagePublicUrl
+  );
   const friendlyPdfBase = `/${resume.slug}.pdf`;
   const friendlyPdfEmbedUrl = `${friendlyPdfBase}?v=${encodeURIComponent(resume.updatedAt)}`;
   const friendlyPdfDownloadUrl = `${friendlyPdfBase}?download=1`;
@@ -323,6 +409,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         projects,
         resume,
         resumeMedia,
+        messages,
+        unreadMessagesCount,
+        isLoadingMessages,
         isLoadingPdf: isInitialLoading,
         isInitialLoading,
         isCloudEnabled: isSupabaseConfigured,
@@ -337,6 +426,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateResume,
         uploadResumePdf,
         removeUploadedResumePdf,
+        refreshMessages,
+        submitContactMessage,
+        updateMessageStatus,
+        deleteMessage,
       }}
     >
       {children}

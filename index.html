@@ -3,23 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lanc Studio | Luiz Carvalho</title>
-    <meta name="description" content="Um portfólio de alta performance para Luiz Carvalho, Desenvolvedor Fullstack & Inovação, com estética dark mode moderna e thumbnails de projetos automáticas." />
+    <title>Lanc Studio — Luiz Carvalho | Desenvolvedor Fullstack</title>
+    <meta
+      name="description"
+      content="Portfólio de Luiz Carvalho (Lanc Studio), Desenvolvedor Fullstack especialista em React, TypeScript e Node.js. Explore estudos de caso, currículo em PDF e entre em contato."
+    />
+    <meta name="author" content="Luiz Carvalho" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://studiolanc.vercel.app/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
     <meta property="og:url" content="https://studiolanc.vercel.app/" />
-    <meta property="og:title" content="Lanc Studio | Luiz Carvalho" />
-    <meta property="og:description" content="Um portfólio de alta performance para Luiz Carvalho, Desenvolvedor Fullstack & Inovação, com estética dark mode moderna e thumbnails de projetos automáticas." />
-    <meta property="og:image" content="https://studiolanc.vercel.app/studiolanc_og-image.jpg" />
     <meta property="og:site_name" content="Lanc Studio" />
+    <meta property="og:title" content="Lanc Studio — Luiz Carvalho | Desenvolvedor Fullstack" />
+    <meta
+      property="og:description"
+      content="Portfólio de Luiz Carvalho (Lanc Studio), Desenvolvedor Fullstack especialista em React, TypeScript e Node.js. Explore estudos de caso, currículo em PDF e entre em contato."
+    />
+    <meta property="og:image" content="https://studiolanc.vercel.app/studiolanc_og-image.jpg" />
 
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://studiolanc.vercel.app/" />
-    <meta property="twitter:title" content="Lanc Studio | Luiz Carvalho" />
-    <meta property="twitter:description" content="Um portfólio de alta performance para Luiz Carvalho, Desenvolvedor Fullstack & Inovação, com estética dark mode moderna e thumbnails de projetos automáticas." />
-    <meta property="twitter:image" content="https://studiolanc.vercel.app/studiolanc_og-image.jpg" />
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Lanc Studio — Luiz Carvalho | Desenvolvedor Fullstack" />
+    <meta
+      name="twitter:description"
+      content="Portfólio de Luiz Carvalho (Lanc Studio), Desenvolvedor Fullstack especialista em React, TypeScript e Node.js. Explore estudos de caso e currículo em PDF."
+    />
+    <meta name="twitter:image" content="https://studiolanc.vercel.app/studiolanc_og-image.jpg" />
 
     <!-- PWA & Icons -->
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
@@ -27,6 +39,7 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#070A12" />
 
+    <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -34,70 +47,54 @@
       rel="stylesheet"
     />
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              display: ['"Bricolage Grotesque"', 'sans-serif'],
-              sans: ['"DM Sans"', 'sans-serif'],
-              mono: ['"JetBrains Mono"', 'monospace'],
+    <!-- Schema.org Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://studiolanc.vercel.app/#person",
+            "name": "Luiz Carvalho",
+            "alternateName": "Lanc Studio",
+            "url": "https://studiolanc.vercel.app/",
+            "email": "mailto:luizaugustobhz@gmail.com",
+            "jobTitle": "Desenvolvedor Fullstack & Inovação",
+            "description": "Desenvolvedor Fullstack focado em criar experiências digitais escaláveis, modernas e de alto impacto com React, TypeScript e Node.js.",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Belo Horizonte",
+              "addressCountry": "BR"
             },
-            colors: {
-              canvas: '#070A12',
-              surface: '#0D121F',
-              elevated: '#12192B',
-              brand: '#3B82F6',
-            },
+            "knowsAbout": [
+              "React",
+              "TypeScript",
+              "Node.js",
+              "Next.js",
+              "Tailwind CSS",
+              "Arquitetura Web",
+              "Supabase",
+              "PostgreSQL"
+            ],
+            "sameAs": [
+              "https://github.com/lancarvalho",
+              "https://linkedin.com"
+            ]
           },
-        },
-      };
+          {
+            "@type": "WebSite",
+            "@id": "https://studiolanc.vercel.app/#website",
+            "url": "https://studiolanc.vercel.app/",
+            "name": "Lanc Studio",
+            "description": "Portfólio oficial de Luiz Carvalho com estudos de caso de engenharia web, currículo em PDF e contato direto.",
+            "inLanguage": "pt-BR",
+            "author": {
+              "@id": "https://studiolanc.vercel.app/#person"
+            }
+          }
+        ]
+      }
     </script>
-
-    <style>
-      :root {
-        color-scheme: dark;
-      }
-      body {
-        font-family: 'DM Sans', sans-serif;
-        background-color: #070A12;
-        color: #F8FAFC;
-        margin: 0;
-        padding: 0;
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-      }
-      h1, h2, h3, .font-display {
-        font-family: 'Bricolage Grotesque', sans-serif;
-      }
-      @keyframes blink {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0; }
-      }
-      .cursor-blink {
-        animation: blink 1.1s step-end infinite;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .cursor-blink {
-          animation: none;
-        }
-        * {
-          scroll-behavior: auto !important;
-        }
-      }
-      #root {
-        background-color: #070A12;
-        min-height: 100vh;
-      }
-      .subtle-grid {
-        background-image:
-          linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-        background-size: 64px 64px;
-      }
-    </style>
-
   </head>
   <body class="bg-[#070A12] text-slate-100">
     <div id="root"></div>

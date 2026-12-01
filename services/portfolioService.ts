@@ -1,5 +1,11 @@
 import { supabase } from '../lib/supabase';
-import { Profile, Project, ResumeConfig } from '../types';
+import {
+  ContactMessage,
+  ContactMessageStatus,
+  Profile,
+  Project,
+  ResumeConfig,
+} from '../types';
 import { sanitizeFriendlySlug } from '../utils/pdfStorage';
 
 const RESUMES_BUCKET = 'resumes';
@@ -9,6 +15,28 @@ export function buildAutoThumbnailUrl(deployUrl: string): string {
   const clean = deployUrl.trim();
   if (!clean) return '';
   return `https://s0.wp.com/mshots/v1/${encodeURIComponent(clean)}?w=1200&h=750`;
+}
+
+export function buildWhatsAppUrl(rawPhone?: string, prefillText?: string): string {
+  if (!rawPhone) return '';
+  const digits = rawPhone.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 15) return '';
+  const normalized = digits.length <= 11 ? `55${digits}` : digits;
+  const query = prefillText ? `?text=${encodeURIComponent(prefillText)}` : '';
+  return `https://wa.me/${normalized}${query}`;
+}
+
+export function formatWhatsAppDisplay(rawPhone?: string): string {
+  if (!rawPhone) return '';
+  const digits = rawPhone.replace(/\D/g, '');
+  const local = digits.startsWith('55') && digits.length >= 12 ? digits.slice(2) : digits;
+  if (local.length === 11) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+  }
+  if (local.length === 10) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+  }
+  return rawPhone.trim();
 }
 
 interface ProfileRow {
@@ -21,6 +49,7 @@ interface ProfileRow {
   github_url: string;
   linkedin_url: string;
   email: string;
+  whatsapp?: string | null;
 }
 
 interface ProjectRow {
@@ -35,6 +64,11 @@ interface ProjectRow {
   thumbnail_url: string;
   featured: boolean;
   sort_order: number;
+  role?: string | null;
+  challenge?: string | null;
+  solution?: string | null;
+  architecture?: string | null;
+  results?: string | null;
 }
 
 interface ResumeRow {
@@ -51,6 +85,16 @@ interface ResumeRow {
   updated_at: string;
 }
 
+interface ContactMessageRow {
+  id: string;
+  name: string;
+  email: string;
+  project_type: string;
+  message: string;
+  status: ContactMessageStatus;
+  created_at: string;
+}
+
 export function isSafeHttpOrRelativeUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) return true;
@@ -63,6 +107,15 @@ export function isSafeHttpOrRelativeUrl(url: string): boolean {
   }
 }
 
+function isMissingColumnError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === 'PGRST204' ||
+    error.code === '42703' ||
+    Boolean(error.message && /column/i.test(error.message))
+  );
+}
+
 function mapProfileFromRow(row: ProfileRow): Profile {
   return {
     name: row.name,
@@ -73,6 +126,7 @@ function mapProfileFromRow(row: ProfileRow): Profile {
     githubUrl: row.github_url,
     linkedinUrl: row.linkedin_url,
     email: row.email,
+    whatsapp: row.whatsapp || '',
   };
 }
 
@@ -88,6 +142,11 @@ function mapProjectFromRow(row: ProjectRow): Project {
     deployUrl: row.deploy_url,
     thumbnailUrl: row.thumbnail_url,
     featured: row.featured,
+    role: row.role || '',
+    challenge: row.challenge || '',
+    solution: row.solution || '',
+    architecture: row.architecture || '',
+    results: row.results || '',
   };
 }
 
@@ -103,6 +162,18 @@ function mapResumeFromRow(row: ResumeRow): ResumeConfig {
     fileSize: row.file_size ?? undefined,
     showInNav: row.show_in_nav,
     updatedAt: row.updated_at,
+  };
+}
+
+function mapContactMessageFromRow(row: ContactMessageRow): ContactMessage {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    projectType: row.project_type || 'Novo Projeto',
+    message: row.message,
+    status: row.status,
+    createdAt: row.created_at,
   };
 }
 
@@ -156,23 +227,36 @@ export async function saveProfileToSupabase(profile: Profile): Promise<void> {
     throw new Error('Informe URLs válidas começando com https://.');
   }
 
-  const { error } = await supabase.from('site_profile').upsert(
-    {
-      id: 'main',
-      name: profile.name.trim(),
-      title: profile.title.trim(),
-      subtitle: profile.subtitle.trim(),
-      bio: profile.bio.trim(),
-      location: (profile.location || '').trim(),
-      github_url: profile.githubUrl.trim(),
-      linkedin_url: profile.linkedinUrl.trim(),
-      email: profile.email.trim(),
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'id' }
-  );
+  const basePayload = {
+    id: 'main',
+    name: profile.name.trim(),
+    title: profile.title.trim(),
+    subtitle: profile.subtitle.trim(),
+    bio: profile.bio.trim(),
+    location: (profile.location || '').trim(),
+    github_url: profile.githubUrl.trim(),
+    linkedin_url: profile.linkedinUrl.trim(),
+    email: profile.email.trim(),
+    updated_at: new Date().toISOString(),
+  };
+
+  const whatsappClean = (profile.whatsapp || '').trim();
+  const { error } = await supabase
+    .from('site_profile')
+    .upsert({ ...basePayload, whatsapp: whatsappClean }, { onConflict: 'id' });
 
   if (error) {
+    if (isMissingColumnError(error)) {
+      if (!whatsappClean) {
+        const fallback = await supabase
+          .from('site_profile')
+          .upsert(basePayload, { onConflict: 'id' });
+        if (!fallback.error) return;
+      }
+      throw new Error(
+        'Para salvar o WhatsApp, execute a atualização SQL da tabela site_profile no Supabase.'
+      );
+    }
     throw new Error('Não foi possível salvar o perfil. Verifique suas permissões de administrador.');
   }
 }
@@ -187,25 +271,47 @@ export async function upsertProjectToSupabase(project: Project, sortOrder = 0): 
     throw new Error('As URLs do projeto devem começar com https://.');
   }
 
-  const { error } = await supabase.from('projects').upsert(
-    {
-      id: project.id,
-      name: project.name.trim(),
-      description: project.description.trim(),
-      category: (project.category || 'Plataformas').trim(),
-      stack: project.stack || [],
-      year: (project.year || String(new Date().getFullYear())).trim(),
-      github_url: project.githubUrl.trim(),
-      deploy_url: project.deployUrl.trim(),
-      thumbnail_url: project.thumbnailUrl.trim(),
-      featured: Boolean(project.featured),
-      sort_order: sortOrder,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'id' }
-  );
+  const basePayload = {
+    id: project.id,
+    name: project.name.trim(),
+    description: project.description.trim(),
+    category: (project.category || 'Plataformas').trim(),
+    stack: project.stack || [],
+    year: (project.year || String(new Date().getFullYear())).trim(),
+    github_url: project.githubUrl.trim(),
+    deploy_url: project.deployUrl.trim(),
+    thumbnail_url: project.thumbnailUrl.trim(),
+    featured: Boolean(project.featured),
+    sort_order: sortOrder,
+    updated_at: new Date().toISOString(),
+  };
+
+  const caseStudyPayload = {
+    role: (project.role || '').trim(),
+    challenge: (project.challenge || '').trim(),
+    solution: (project.solution || '').trim(),
+    architecture: (project.architecture || '').trim(),
+    results: (project.results || '').trim(),
+  };
+
+  const hasCustomCaseStudy = Object.values(caseStudyPayload).some(Boolean);
+
+  const { error } = await supabase
+    .from('projects')
+    .upsert({ ...basePayload, ...caseStudyPayload }, { onConflict: 'id' });
 
   if (error) {
+    if (isMissingColumnError(error)) {
+      if (!hasCustomCaseStudy) {
+        const fallback = await supabase
+          .from('projects')
+          .upsert(basePayload, { onConflict: 'id' });
+        if (!fallback.error) return;
+      }
+      throw new Error(
+        'Para salvar os campos de Estudo de Caso, execute a atualização SQL da tabela projects no Supabase.'
+      );
+    }
     throw new Error('Não foi possível salvar o projeto no banco de dados.');
   }
 }
@@ -258,14 +364,15 @@ export async function uploadResumePdfToSupabaseStorage(
     throw new Error('Apenas arquivos PDF são aceitos.');
   }
 
-  const safeBaseName = file.name
-    .replace(/\.pdf$/i, '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9-_]/g, '-')
-    .replace(/-+/g, '-')
-    .slice(0, 60) || 'curriculo';
+  const safeBaseName =
+    file.name
+      .replace(/\.pdf$/i, '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 60) || 'curriculo';
 
   const storagePath = `curriculo/${safeBaseName}-${Date.now()}.pdf`;
 
@@ -278,10 +385,11 @@ export async function uploadResumePdfToSupabaseStorage(
     });
 
   if (uploadError) {
-    throw new Error('Não foi possível enviar o PDF para o Supabase Storage. Verifique as políticas do bucket resumes.');
+    throw new Error(
+      'Não foi possível enviar o PDF para o Supabase Storage. Verifique as políticas do bucket resumes.'
+    );
   }
 
-  // Clean up previous uploaded file so bucket stays tidy
   if (previousStoragePath && previousStoragePath !== storagePath) {
     await supabase.storage.from(RESUMES_BUCKET).remove([previousStoragePath]);
   }
@@ -342,3 +450,83 @@ export async function uploadProjectCoverToSupabaseStorage(file: File): Promise<s
   return data.publicUrl;
 }
 
+export async function submitContactMessageToSupabase(input: {
+  name: string;
+  email: string;
+  projectType: string;
+  message: string;
+}): Promise<void> {
+  const name = input.name.trim();
+  const email = input.email.trim();
+  const projectType = (input.projectType || 'Novo Projeto').trim().slice(0, 80);
+  const message = input.message.trim();
+
+  if (name.length < 2 || name.length > 120) {
+    throw new Error('Informe seu nome (mínimo 2 caracteres).');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 180) {
+    throw new Error('Informe um e-mail válido.');
+  }
+  if (message.length < 10 || message.length > 3000) {
+    throw new Error('Escreva uma mensagem com pelo menos 10 caracteres.');
+  }
+
+  if (!supabase) {
+    throw new Error('Envio de mensagens requer a conexão com o Supabase.');
+  }
+
+  const { error } = await supabase.from('contact_messages').insert({
+    name,
+    email,
+    project_type: projectType,
+    message,
+    status: 'unread',
+  });
+
+  if (error) {
+    if (error.code === '42P01' || /contact_messages/i.test(error.message)) {
+      throw new Error(
+        'A tabela de mensagens ainda não foi criada no Supabase. Use o e-mail direto enquanto finaliza o SQL.'
+      );
+    }
+    throw new Error('Não foi possível enviar sua mensagem agora. Tente novamente ou use o e-mail direto.');
+  }
+}
+
+export async function fetchContactMessagesFromSupabase(): Promise<ContactMessage[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('contact_messages')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    if (error.code === '42P01') return [];
+    throw new Error('Não foi possível carregar as mensagens de contato.');
+  }
+
+  return (data as ContactMessageRow[]).map(mapContactMessageFromRow);
+}
+
+export async function updateContactMessageStatusInSupabase(
+  id: string,
+  status: ContactMessageStatus
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  const { error } = await supabase
+    .from('contact_messages')
+    .update({ status })
+    .eq('id', id);
+
+  if (error) {
+    throw new Error('Não foi possível atualizar o status da mensagem.');
+  }
+}
+
+export async function deleteContactMessageFromSupabase(id: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  const { error } = await supabase.from('contact_messages').delete().eq('id', id);
+  if (error) {
+    throw new Error('Não foi possível excluir a mensagem.');
+  }
+}

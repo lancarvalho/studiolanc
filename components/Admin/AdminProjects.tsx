@@ -11,6 +11,7 @@ import {
   Upload,
   RefreshCw,
   Globe,
+  ExternalLink,
 } from 'lucide-react';
 import { Project } from '../../types';
 import {
@@ -18,7 +19,11 @@ import {
   uploadProjectCoverToSupabaseStorage,
 } from '../../services/portfolioService';
 
-const AdminProjects: React.FC = () => {
+interface AdminProjectsProps {
+  onOpenProject?: (projectId: string) => void;
+}
+
+const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
   const { projects, addProject, deleteProject, editProject } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -38,6 +43,11 @@ const AdminProjects: React.FC = () => {
     deployUrl: '',
     thumbnailUrl: '',
     featured: false,
+    role: '',
+    challenge: '',
+    solution: '',
+    architecture: '',
+    results: '',
   });
 
   const handleOpenModal = (project?: Project) => {
@@ -54,6 +64,11 @@ const AdminProjects: React.FC = () => {
         deployUrl: project.deployUrl,
         thumbnailUrl: project.thumbnailUrl || '',
         featured: Boolean(project.featured),
+        role: project.role || '',
+        challenge: project.challenge || '',
+        solution: project.solution || '',
+        architecture: project.architecture || '',
+        results: project.results || '',
       });
     } else {
       setEditingProject(null);
@@ -67,6 +82,11 @@ const AdminProjects: React.FC = () => {
         deployUrl: '',
         thumbnailUrl: '',
         featured: false,
+        role: '',
+        challenge: '',
+        solution: '',
+        architecture: '',
+        results: '',
       });
     }
     setIsModalOpen(true);
@@ -112,6 +132,11 @@ const AdminProjects: React.FC = () => {
       deployUrl,
       featured: formData.featured,
       thumbnailUrl: thumbnail,
+      role: formData.role.trim(),
+      challenge: formData.challenge.trim(),
+      solution: formData.solution.trim(),
+      architecture: formData.architecture.trim(),
+      results: formData.results.trim(),
     };
 
     try {
@@ -167,7 +192,7 @@ const AdminProjects: React.FC = () => {
           <p className="text-xs font-mono text-slate-400 mb-1.5">
             Catálogo · <span className="tabular-nums">{projects.length}</span> projetos
           </p>
-          <h1 className="font-display text-3xl font-bold text-white">Projetos</h1>
+          <h1 className="font-display text-3xl font-bold text-white">Projetos & Estudos de Caso</h1>
         </div>
         <button
           type="button"
@@ -191,7 +216,7 @@ const AdminProjects: React.FC = () => {
           <thead className="bg-[#0A0F1A] border-b border-white/[0.08]">
             <tr>
               <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Capa</th>
-              <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Projeto</th>
+              <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Projeto & Rota</th>
               <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Categoria · Ano</th>
               <th className="px-6 py-3.5 text-xs font-medium text-slate-400 text-right">Ações</th>
             </tr>
@@ -220,8 +245,8 @@ const AdminProjects: React.FC = () => {
                       <Star size={13} className="text-[#3B82F6] fill-[#3B82F6]" />
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 truncate max-w-[260px] mt-0.5">
-                    {project.description}
+                  <p className="text-xs font-mono text-[#3B82F6]/85 mt-0.5">
+                    /projetos/{project.id}
                   </p>
                 </td>
                 <td className="px-6 py-4 text-xs text-slate-400">
@@ -250,6 +275,17 @@ const AdminProjects: React.FC = () => {
                     </div>
                   ) : (
                     <div className="inline-flex items-center gap-1">
+                      {onOpenProject && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenProject(project.id)}
+                          aria-label={`Abrir estudo de caso ${project.name}`}
+                          title={`Abrir /projetos/${project.id}`}
+                          className="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-[#3B82F6] transition-colors"
+                        >
+                          <ExternalLink size={15} />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleOpenModal(project)}
@@ -284,12 +320,19 @@ const AdminProjects: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#0D121F] border border-white/10 rounded-2xl w-full max-w-xl p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="bg-[#0D121F] border border-white/10 rounded-2xl w-full max-w-2xl p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
             <div className="flex justify-between items-center mb-6">
-              <h2 className="font-display text-2xl font-bold text-white">
-                {editingProject ? 'Editar Projeto' : 'Novo Projeto'}
-              </h2>
+              <div>
+                <h2 className="font-display text-2xl font-bold text-white">
+                  {editingProject ? 'Editar Projeto' : 'Novo Projeto'}
+                </h2>
+                {editingProject && (
+                  <p className="text-xs font-mono text-slate-400 mt-0.5">
+                    /projetos/{editingProject.id}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
@@ -309,7 +352,7 @@ const AdminProjects: React.FC = () => {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
-                  placeholder="Ex: Pauta Já"
+                  placeholder="Ex: Avooz"
                 />
               </div>
 
@@ -327,7 +370,7 @@ const AdminProjects: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-2">
                     Categoria
@@ -336,7 +379,7 @@ const AdminProjects: React.FC = () => {
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
-                    placeholder="Ex: Plataformas, Cívico & Dados"
+                    placeholder="Ex: Plataformas"
                   />
                 </div>
                 <div>
@@ -348,6 +391,17 @@ const AdminProjects: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, year: e.target.value })}
                     className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm font-mono text-white outline-none transition-colors"
                     placeholder="2025"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    Seu Papel
+                  </label>
+                  <input
+                    value={formData.role}
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+                    placeholder="Ex: Fullstack & Arquitetura"
                   />
                 </div>
               </div>
@@ -449,6 +503,70 @@ const AdminProjects: React.FC = () => {
                   className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-xs font-mono text-white outline-none transition-colors"
                   placeholder="https://... ou deixe vazio para capa minimalista do estúdio"
                 />
+              </div>
+
+              {/* Case Study Fields */}
+              <div className="pt-4 border-t border-white/[0.08] space-y-4">
+                <div>
+                  <h3 className="font-display text-base font-semibold text-white">
+                    Estudo de Caso
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Exibido na página dedicada do projeto (/projetos/nome-do-projeto).
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                    01. O Desafio
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.challenge}
+                    onChange={(e) => setFormData({ ...formData, challenge: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
+                    placeholder="Qual problema ou dor o projeto resolve?"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                    02. Decisões Técnicas & Solução
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.solution}
+                    onChange={(e) => setFormData({ ...formData, solution: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
+                    placeholder="Como você desenhou e implementou a solução?"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                    03. Arquitetura & Stack
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.architecture}
+                    onChange={(e) => setFormData({ ...formData, architecture: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
+                    placeholder="Detalhes da arquitetura, APIs, banco de dados e deploy"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                    04. Resultados & Impacto
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formData.results}
+                    onChange={(e) => setFormData({ ...formData, results: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
+                    placeholder="Principais resultados alcançados com o projeto"
+                  />
+                </div>
               </div>
 
               <label className="flex items-center gap-3 p-3.5 rounded-xl bg-[#070A12] border border-white/[0.08] cursor-pointer select-none">
