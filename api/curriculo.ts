@@ -5,6 +5,18 @@ interface RuntimeEnv {
   SUPABASE_ANON_KEY?: string;
 }
 
+interface NodeLikeRequest {
+  method?: string;
+  url?: string;
+  headers?: Record<string, string | string[] | undefined>;
+}
+
+interface NodeLikeResponse {
+  statusCode: number;
+  setHeader: (name: string, value: string) => void;
+  end: (chunk?: string | Uint8Array) => void;
+}
+
 interface ResumeSettingsRow {
   slug?: string;
   source_type?: string;
@@ -34,85 +46,121 @@ function isValidStoragePath(path: string): boolean {
   return /^curriculo\/[a-zA-Z0-9._-]+\.pdf$/i.test(path);
 }
 
-export async function GET(request: Request): Promise<Response> {
-  const env = getRuntimeEnv();
-  const rawSupabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim();
-  const supabaseAnonKey = (env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
+function sendText(res: NodeLikeResponse, status: number, message: string): void {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(message);
+}
 
-  if (!rawSupabaseUrl || !supabaseAnonKey) {
-    return new Response('Configuração do Supabase ausente no servidor.', {
-      status: 500,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-    });
-  }
-
-  let supabaseOrigin: string;
+export default async function handler(
+  req: NodeLikeRequest,
+  res: NodeLikeResponse
+): Promise<void> {
   try {
-    const parsed = new URL(rawSupabaseUrl);
-    if (parsed.protocol !== 'https:') {
-      return new Response('Configuração inválida do Supabase.', { status: 500 });
+    const method = (req.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') {
+      res.setHeader('Allow', 'GET, HEAD');
+      sendText(res, 405, 'Método não permitido.');
+      return;
     }
-    supabaseOrigin = parsed.origin;
-  } catch {
-    return new Response('Configuração inválida do Supabase.', { status: 500 });
-  }
 
-  const reqUrl = new URL(request.url);
-  const requestedSlug = (reqUrl.searchParams.get('slug') || '').trim().toLowerCase();
-  const forceDownload = reqUrl.searchParams.get('download') === '1';
+    const env = getRuntimeEnv();
+    const rawSupabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim();
+    const supabaseAnonKey = (env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
 
-  // Fetch active resume metadata from Supabase REST API
-  const metaResponse = await fetch(
-    `${supabaseOrigin}/rest/v1/resume_settings?id=eq.main&select=slug,source_type,storage_path,file_name`,
-    {
-      headers: {
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${supabaseAnonKey}`,
-        Accept: 'application/json',
-      },
+    if (!rawSupabaseUrl || !supabaseAnonKey) {
+      sendText(res, 500, 'Configuração do Supabase ausente no servidor.');
+      return;
     }
-  );
 
-  if (!metaResponse.ok) {
-    return new Response('Não foi possível localizar o currículo.', { status: 502 });
+    let supabaseOrigin: string;
+    try {
+      const parsed = new URL(rawSupabaseUrl);
+      if (parsed.protocol !== 'https:') {
+        sendText(res, 500, 'Configuração inválida do Supabase.');
+        return;
+      }
+      supabaseOrigin = parsed.origin;
+    } catch {
+      sendText(res, 500, 'Configuração inválida do Supabase.');
+      return;
+    }
+
+    const rawHost = req.headers?.host;
+    const host = Array.isArray(rawHost) ? rawHost[0] : rawHost || 'studiolanc.vercel.app';
+    const reqUrl = new URL(req.url || '/api/curriculo', `https://${host}`);
+    const requestedSlug = (reqUrl.searchParams.get('slug') || '').trim().toLowerCase();
+    const forceDownload = reqUrl.searchParams.get('download') === '1';
+
+    const metaResponse = await fetch(
+      `${supabaseOrigin}/rest/v1/resume_settings?id=eq.main&select=slug,source_type,storage_path,file_name`,
+      {
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${supabaseAnonKey}`,
+          Accept: 'application/json',
+        },
+      }
+    );
+
+    if (!metaResponse.ok) {
+      sendText(res, 502, 'Não foi possível localizar o currículo no banco.');
+      return;
+    }
+
+    const rows = (await metaResponse.json()) as ResumeSettingsRow[];
+    const record = Array.isArray(rows) ? rows[0] : undefined;
+
+    if (!record) {
+      sendText(res, 404, 'Currículo não encontrado.');
+      return;
+    }
+
+    const activeSlug = (record.slug || 'curriculo').trim().toLowerCase();
+    if (
+      requestedSlug &&
+      requestedSlug !== activeSlug &&
+      requestedSlug !== 'curriculo' &&
+      requestedSlug !== 'cv'
+    ) {
+      sendText(res, 404, 'Documento não encontrado.');
+      return;
+    }
+
+    const storagePath = (record.storage_path || '').trim();
+    if (!isValidStoragePath(storagePath)) {
+      sendText(res, 404, 'Nenhum arquivo PDF hospedado no momento.');
+      return;
+    }
+
+    const storageUrl = `${supabaseOrigin}/storage/v1/object/public/resumes/${storagePath}`;
+    const pdfResponse = await fetch(storageUrl);
+
+    if (!pdfResponse.ok) {
+      sendText(res, 404, 'Arquivo PDF indisponível no armazenamento.');
+      return;
+    }
+
+    const pdfBytes = new Uint8Array(await pdfResponse.arrayBuffer());
+    const safeFileName = sanitizePdfFilename(record.file_name);
+    const disposition = forceDownload ? 'attachment' : 'inline';
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
+    res.setHeader('Content-Length', String(pdfBytes.byteLength));
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    if (method === 'HEAD') {
+      res.end();
+      return;
+    }
+
+    res.end(pdfBytes);
+  } catch (err) {
+    console.error('Erro ao servir currículo PDF:', err);
+    sendText(res, 500, 'Erro temporário ao carregar o arquivo PDF.');
   }
-
-  const rows = (await metaResponse.json()) as ResumeSettingsRow[];
-  const record = Array.isArray(rows) ? rows[0] : undefined;
-
-  if (!record) {
-    return new Response('Currículo não encontrado.', { status: 404 });
-  }
-
-  const activeSlug = (record.slug || 'curriculo').trim().toLowerCase();
-  if (requestedSlug && requestedSlug !== activeSlug && requestedSlug !== 'curriculo' && requestedSlug !== 'cv') {
-    return new Response('Documento não encontrado.', { status: 404 });
-  }
-
-  const storagePath = (record.storage_path || '').trim();
-  if (!isValidStoragePath(storagePath)) {
-    return new Response('Nenhum arquivo PDF hospedado no momento.', { status: 404 });
-  }
-
-  // Strictly fetch only from the configured Supabase Storage public bucket
-  const storageUrl = `${supabaseOrigin}/storage/v1/object/public/resumes/${storagePath}`;
-  const pdfResponse = await fetch(storageUrl);
-
-  if (!pdfResponse.ok) {
-    return new Response('Arquivo PDF indisponível no armazenamento.', { status: 404 });
-  }
-
-  const pdfBytes = await pdfResponse.arrayBuffer();
-  const safeFileName = sanitizePdfFilename(record.file_name);
-  const disposition = forceDownload ? 'attachment' : 'inline';
-
-  return new Response(pdfBytes, {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/pdf',
-      'Content-Disposition': `${disposition}; filename="${safeFileName}"`,
-      'Cache-Control': 'public, max-age=60, s-maxage=300',
-      'X-Content-Type-Options': 'nosniff',
-    },
-  });
 }
