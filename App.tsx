@@ -19,11 +19,8 @@ function normalizePathname(pathname: string): string {
 }
 
 const App: React.FC = () => {
-  const { profile, resume } = useApp();
-
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem('lanc_auth') === 'true';
-  });
+  const { profile, resume, authUser, isAuthLoading, signOut } = useApp();
+  const isAuthenticated = Boolean(authUser);
 
   const resolveViewFromPath = useCallback(
     (pathname: string, authed: boolean): ViewState => {
@@ -44,8 +41,22 @@ const App: React.FC = () => {
   );
 
   const [view, setView] = useState<ViewState>(() =>
-    resolveViewFromPath(window.location.pathname, localStorage.getItem('lanc_auth') === 'true')
+    resolveViewFromPath(window.location.pathname, false)
   );
+
+  // Re-sync route once Supabase session resolves or slug loads from database
+  useEffect(() => {
+    if (isAuthLoading) return;
+    const resolved = resolveViewFromPath(window.location.pathname, isAuthenticated);
+    setView((current) => {
+      if (current === 'login' && isAuthenticated) return 'admin';
+      if (current === 'admin' && !isAuthenticated) return 'login';
+      if (normalizePathname(window.location.pathname) === `/${resume.slug.toLowerCase()}`) {
+        return 'resume';
+      }
+      return resolved;
+    });
+  }, [isAuthenticated, isAuthLoading, resolveViewFromPath, resume.slug]);
 
   const getPathForView = useCallback(
     (targetView: ViewState): string => {
@@ -86,7 +97,6 @@ const App: React.FC = () => {
     [getPathForView, isAuthenticated]
   );
 
-  // Sync with browser Back / Forward buttons
   useEffect(() => {
     const onPopState = () => {
       setView(resolveViewFromPath(window.location.pathname, isAuthenticated));
@@ -95,7 +105,6 @@ const App: React.FC = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, [resolveViewFromPath, isAuthenticated]);
 
-  // Keep page title crisp and accurate for each friendly route
   useEffect(() => {
     if (view === 'resume') {
       document.title = `${resume.title} | Lanc Studio`;
@@ -110,22 +119,20 @@ const App: React.FC = () => {
     }
   }, [view, profile.name, resume.title]);
 
-  const handleLogin = (success: boolean) => {
-    if (success) {
-      setIsAuthenticated(true);
-      localStorage.setItem('lanc_auth', 'true');
-      navigateTo('admin');
-    }
-  };
-
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    localStorage.removeItem('lanc_auth');
+  const handleLogout = async () => {
+    await signOut();
     navigateTo('landing');
   };
 
-  if (view === 'login') {
-    return <Login onLogin={handleLogin} onBack={() => navigateTo('landing')} />;
+  if (view === 'login' || (view === 'admin' && !isAuthenticated)) {
+    if (isAuthLoading) {
+      return (
+        <div className="min-h-screen bg-[#070A12] flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-[#3B82F6]/30 border-t-[#3B82F6] rounded-full animate-spin" />
+        </div>
+      );
+    }
+    return <Login onSuccess={() => navigateTo('admin')} onBack={() => navigateTo('landing')} />;
   }
 
   if (view === 'admin') {

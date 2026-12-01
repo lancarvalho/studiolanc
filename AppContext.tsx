@@ -1,12 +1,21 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { Project, Profile, ResumeConfig } from './types';
 import { INITIAL_PROFILE, INITIAL_PROJECTS, INITIAL_RESUME } from './constants';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
-  deleteResumePdfBlob,
-  loadResumePdfBlob,
+  deleteProjectFromSupabase,
+  fetchPortfolioFromSupabase,
+  getPublicResumeStorageUrl,
+  removeResumePdfFromSupabaseStorage,
+  saveProfileToSupabase,
+  saveResumeToSupabase,
+  uploadResumePdfToSupabaseStorage,
+  upsertProjectToSupabase,
+} from './services/portfolioService';
+import {
   resolveExternalPdfLinks,
   sanitizeFriendlySlug,
-  saveResumePdfBlob,
 } from './utils/pdfStorage';
 import { buildDefaultResumePdfBlob } from './utils/defaultResumePdf';
 
@@ -25,12 +34,17 @@ interface AppContextType {
   resume: ResumeConfig;
   resumeMedia: ResolvedResumeMedia;
   isLoadingPdf: boolean;
-  updateProfile: (profile: Profile) => void;
-  updateProjects: (projects: Project[]) => void;
-  addProject: (project: Project) => void;
-  deleteProject: (id: string) => void;
-  editProject: (project: Project) => void;
-  updateResume: (resume: Partial<ResumeConfig>) => void;
+  isInitialLoading: boolean;
+  isCloudEnabled: boolean;
+  authUser: User | null;
+  isAuthLoading: boolean;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
+  updateProfile: (profile: Profile) => Promise<void>;
+  addProject: (project: Project) => Promise<void>;
+  deleteProject: (id: string) => Promise<void>;
+  editProject: (project: Project) => Promise<void>;
+  updateResume: (resume: Partial<ResumeConfig>) => Promise<void>;
   uploadResumePdf: (file: File) => Promise<void>;
   removeUploadedResumePdf: () => Promise<void>;
 }
@@ -52,78 +66,78 @@ function hydrateProjects(raw: Project[]): Project[] {
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [profile, setProfile] = useState<Profile>(() => {
-    try {
-      const saved = localStorage.getItem('lanc_profile');
-      if (saved) {
-        return { ...INITIAL_PROFILE, ...JSON.parse(saved) };
-      }
-      return INITIAL_PROFILE;
-    } catch (e) {
-      console.error('Erro ao carregar perfil do localStorage', e);
-      return INITIAL_PROFILE;
-    }
-  });
-
-  const [projects, setProjects] = useState<Project[]>(() => {
-    try {
-      const saved = localStorage.getItem('lanc_projects');
-      if (saved) {
-        return hydrateProjects(JSON.parse(saved));
-      }
-      return INITIAL_PROJECTS;
-    } catch (e) {
-      console.error('Erro ao carregar projetos do localStorage', e);
-      return INITIAL_PROJECTS;
-    }
-  });
-
-  const [resume, setResume] = useState<ResumeConfig>(() => {
-    try {
-      const saved = localStorage.getItem('lanc_resume');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          ...INITIAL_RESUME,
-          ...parsed,
-          slug: sanitizeFriendlySlug(parsed.slug || INITIAL_RESUME.slug),
-        };
-      }
-      return INITIAL_RESUME;
-    } catch (e) {
-      console.error('Erro ao carregar configuração de currículo', e);
-      return INITIAL_RESUME;
-    }
-  });
-
-  const [uploadedBlobUrl, setUploadedBlobUrl] = useState<string>('');
+  const [profile, setProfile] = useState<Profile>(INITIAL_PROFILE);
+  const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
+  const [resume, setResume] = useState<ResumeConfig>(INITIAL_RESUME);
   const [autoPdfUrl, setAutoPdfUrl] = useState<string>('');
-  const [isLoadingPdf, setIsLoadingPdf] = useState<boolean>(true);
+  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(isSupabaseConfigured);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(isSupabaseConfigured);
 
-  // Load any previously uploaded PDF from IndexedDB on mount
+  // Sync Supabase Auth session
   useEffect(() => {
+    if (!supabase) {
+      setIsAuthLoading(false);
+      return;
+    }
+
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setAuthUser(data.session?.user ?? null);
+      setIsAuthLoading(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      setAuthUser(session?.user ?? null);
+      setIsAuthLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Load public portfolio content from external Supabase on mount
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setIsInitialLoading(false);
+      return;
+    }
+
     let active = true;
-    let createdUrl = '';
 
     (async () => {
-      setIsLoadingPdf(true);
-      const blob = await loadResumePdfBlob();
-      if (!active) return;
+      setIsInitialLoading(true);
+      try {
+        const data = await fetchPortfolioFromSupabase();
+        if (!active) return;
 
-      if (blob) {
-        createdUrl = URL.createObjectURL(blob);
-        setUploadedBlobUrl(createdUrl);
-      } else {
-        setUploadedBlobUrl('');
+        if (data.profile) {
+          setProfile({ ...INITIAL_PROFILE, ...data.profile });
+        }
+        if (data.projects && data.projects.length > 0) {
+          setProjects(hydrateProjects(data.projects));
+        }
+        if (data.resume) {
+          setResume({
+            ...INITIAL_RESUME,
+            ...data.resume,
+            slug: sanitizeFriendlySlug(data.resume.slug || INITIAL_RESUME.slug),
+          });
+        }
+      } catch (err) {
+        console.error('Erro ao carregar dados do Supabase:', err);
+      } finally {
+        if (active) setIsInitialLoading(false);
       }
-      setIsLoadingPdf(false);
     })();
 
     return () => {
       active = false;
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl);
-      }
     };
   }, []);
 
@@ -138,104 +152,128 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [profile, projects]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('lanc_profile', JSON.stringify(profile));
-    } catch (e) {
-      console.error('Erro ao salvar perfil no localStorage', e);
+  const signIn = useCallback(async (email: string, password: string) => {
+    if (!supabase) {
+      return {
+        error:
+          'Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY nas variáveis de ambiente para ativar o login.',
+      };
     }
-  }, [profile]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('lanc_projects', JSON.stringify(projects));
-    } catch (e) {
-      console.error('Erro ao salvar projetos no localStorage', e);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error) {
+      return {
+        error: 'E-mail ou senha inválidos, ou usuário não cadastrado no Supabase Auth.',
+      };
     }
-  }, [projects]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('lanc_resume', JSON.stringify(resume));
-    } catch (e) {
-      console.error('Erro ao salvar currículo no localStorage', e);
+    setAuthUser(data.user);
+    return { error: null };
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
     }
-  }, [resume]);
+    setAuthUser(null);
+  }, []);
 
-  const updateProfile = useCallback((newProfile: Profile) => {
+  const updateProfile = useCallback(async (newProfile: Profile) => {
+    await saveProfileToSupabase(newProfile);
     setProfile({ ...newProfile });
   }, []);
 
-  const updateProjects = useCallback((newProjects: Project[]) => {
-    setProjects([...newProjects]);
-  }, []);
+  const addProject = useCallback(
+    async (project: Project) => {
+      await upsertProjectToSupabase(project, 0);
+      setProjects((prev) => [project, ...prev]);
+    },
+    []
+  );
 
-  const addProject = useCallback((project: Project) => {
-    setProjects((prev) => [project, ...prev]);
-  }, []);
-
-  const deleteProject = useCallback((id: string) => {
+  const deleteProject = useCallback(async (id: string) => {
+    await deleteProjectFromSupabase(id);
     setProjects((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
-  const editProject = useCallback((project: Project) => {
-    setProjects((prev) => prev.map((p) => (p.id === project.id ? { ...p, ...project } : p)));
-  }, []);
+  const editProject = useCallback(
+    async (project: Project) => {
+      const idx = projects.findIndex((p) => p.id === project.id);
+      await upsertProjectToSupabase(project, idx >= 0 ? idx + 1 : 0);
+      setProjects((prev) =>
+        prev.map((p) => (p.id === project.id ? { ...p, ...project } : p))
+      );
+    },
+    [projects]
+  );
 
-  const updateResume = useCallback((partial: Partial<ResumeConfig>) => {
-    setResume((prev) => {
-      const nextSlug =
-        partial.slug !== undefined ? sanitizeFriendlySlug(partial.slug) : prev.slug;
-      return {
-        ...prev,
+  const updateResume = useCallback(
+    async (partial: Partial<ResumeConfig>) => {
+      const nextResume: ResumeConfig = {
+        ...resume,
         ...partial,
-        slug: nextSlug,
+        slug:
+          partial.slug !== undefined
+            ? sanitizeFriendlySlug(partial.slug)
+            : resume.slug,
         updatedAt: new Date().toISOString(),
       };
-    });
-  }, []);
+      await saveResumeToSupabase(nextResume);
+      setResume(nextResume);
+    },
+    [resume]
+  );
 
-  const uploadResumePdf = useCallback(async (file: File) => {
-    const pdfBlob = new Blob([await file.arrayBuffer()], { type: 'application/pdf' });
-    await saveResumePdfBlob(pdfBlob);
+  const uploadResumePdf = useCallback(
+    async (file: File) => {
+      const { storagePath } = await uploadResumePdfToSupabaseStorage(
+        file,
+        resume.storagePath
+      );
 
-    setUploadedBlobUrl((prevUrl) => {
-      if (prevUrl) URL.revokeObjectURL(prevUrl);
-      return URL.createObjectURL(pdfBlob);
-    });
+      const nextResume: ResumeConfig = {
+        ...resume,
+        sourceType: 'upload',
+        storagePath,
+        fileName: file.name,
+        fileSize: file.size,
+        updatedAt: new Date().toISOString(),
+      };
 
-    setResume((prev) => ({
-      ...prev,
-      sourceType: 'upload',
-      fileName: file.name,
-      fileSize: file.size,
-      updatedAt: new Date().toISOString(),
-    }));
-  }, []);
+      await saveResumeToSupabase(nextResume);
+      setResume(nextResume);
+    },
+    [resume]
+  );
 
   const removeUploadedResumePdf = useCallback(async () => {
-    await deleteResumePdfBlob();
-    setUploadedBlobUrl((prevUrl) => {
-      if (prevUrl) URL.revokeObjectURL(prevUrl);
-      return '';
-    });
+    await removeResumePdfFromSupabaseStorage(resume.storagePath);
 
-    setResume((prev) => ({
-      ...prev,
-      sourceType: prev.publicUrl.trim() ? 'url' : 'auto',
+    const nextResume: ResumeConfig = {
+      ...resume,
+      sourceType: resume.publicUrl.trim() ? 'url' : 'auto',
+      storagePath: '',
       fileName: 'Curriculo_Luiz_Carvalho.pdf',
       fileSize: undefined,
       updatedAt: new Date().toISOString(),
-    }));
-  }, []);
+    };
 
-  // Resolve the active PDF URLs based on configured source
+    await saveResumeToSupabase(nextResume);
+    setResume(nextResume);
+  }, [resume]);
+
+  const storagePublicUrl = getPublicResumeStorageUrl(resume.storagePath);
+
   const resumeMedia: ResolvedResumeMedia = (() => {
-    if (resume.sourceType === 'upload' && uploadedBlobUrl) {
+    if (resume.sourceType === 'upload' && storagePublicUrl) {
       return {
-        embedUrl: uploadedBlobUrl,
-        directUrl: uploadedBlobUrl,
-        downloadUrl: uploadedBlobUrl,
+        embedUrl: storagePublicUrl,
+        directUrl: storagePublicUrl,
+        downloadUrl: storagePublicUrl,
         isGoogleDrive: false,
         isUsingAutoFallback: false,
         hasUploadedFile: true,
@@ -248,17 +286,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return {
           ...resolved,
           isUsingAutoFallback: false,
-          hasUploadedFile: Boolean(uploadedBlobUrl),
+          hasUploadedFile: Boolean(storagePublicUrl),
         };
       }
     }
 
-    // If user switched back to upload mode or has a saved upload while publicUrl was cleared
-    if (uploadedBlobUrl && resume.sourceType !== 'auto') {
+    if (storagePublicUrl && resume.sourceType !== 'auto') {
       return {
-        embedUrl: uploadedBlobUrl,
-        directUrl: uploadedBlobUrl,
-        downloadUrl: uploadedBlobUrl,
+        embedUrl: storagePublicUrl,
+        directUrl: storagePublicUrl,
+        downloadUrl: storagePublicUrl,
         isGoogleDrive: false,
         isUsingAutoFallback: false,
         hasUploadedFile: true,
@@ -271,7 +308,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       downloadUrl: autoPdfUrl,
       isGoogleDrive: false,
       isUsingAutoFallback: true,
-      hasUploadedFile: Boolean(uploadedBlobUrl),
+      hasUploadedFile: Boolean(storagePublicUrl),
     };
   })();
 
@@ -282,9 +319,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         projects,
         resume,
         resumeMedia,
-        isLoadingPdf,
+        isLoadingPdf: isInitialLoading,
+        isInitialLoading,
+        isCloudEnabled: isSupabaseConfigured,
+        authUser,
+        isAuthLoading,
+        signIn,
+        signOut,
         updateProfile,
-        updateProjects,
         addProject,
         deleteProject,
         editProject,

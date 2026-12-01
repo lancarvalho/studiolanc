@@ -17,7 +17,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const categoryCount = new Set(projects.map((p) => p.category || 'Projeto Web')).size;
   const resumeSourceLabel =
     resume.sourceType === 'upload' && resumeMedia.hasUploadedFile
-      ? 'PDF enviado'
+      ? 'PDF no Supabase Storage'
       : resume.sourceType === 'url' && resume.publicUrl.trim()
       ? 'Link público'
       : 'PDF automático';

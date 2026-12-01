@@ -1,24 +1,34 @@
 import React, { useState } from 'react';
-import { Lock, ArrowRight, ShieldAlert, Mail, ArrowLeft } from 'lucide-react';
+import { Lock, ArrowRight, ShieldAlert, Mail, ArrowLeft, Info } from 'lucide-react';
 import Logo from '../Logo';
+import { useApp } from '../../AppContext';
 
 interface LoginProps {
-  onLogin: (success: boolean) => void;
+  onSuccess: () => void;
   onBack: () => void;
 }
 
-const Login: React.FC<LoginProps> = ({ onLogin, onBack }) => {
+const Login: React.FC<LoginProps> = ({ onSuccess, onBack }) => {
+  const { signIn, isCloudEnabled } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email === 'luizaugustobhz@gmail.com' && password === 'LStudio2@25/*') {
-      onLogin(true);
-    } else {
-      setError(true);
-      setTimeout(() => setError(false), 3000);
+    setErrorMsg('');
+    setIsSubmitting(true);
+
+    try {
+      const { error } = await signIn(email, password);
+      if (error) {
+        setErrorMsg(error);
+      } else {
+        onSuccess();
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -34,13 +44,30 @@ const Login: React.FC<LoginProps> = ({ onLogin, onBack }) => {
           <h1 className="font-display text-3xl font-bold text-white mb-2">
             Acesso Administrativo
           </h1>
-          <p className="text-sm text-slate-400">Lanc Studio · Painel de Controle</p>
+          <p className="text-sm text-slate-400">Lanc Studio · Autenticação Supabase</p>
         </div>
 
         <form
           onSubmit={handleSubmit}
           className="bg-[#0D121F] border border-white/[0.09] rounded-2xl p-8 space-y-6"
         >
+          {!isCloudEnabled && (
+            <div className="p-4 rounded-xl bg-[#070A12] border border-white/10 text-xs text-slate-300 leading-relaxed flex gap-3">
+              <Info size={16} className="text-[#3B82F6] shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold text-white mb-1">
+                  Conecte seu projeto Supabase
+                </p>
+                <p className="text-slate-400">
+                  Defina <span className="font-mono text-slate-200">VITE_SUPABASE_URL</span> e{' '}
+                  <span className="font-mono text-slate-200">VITE_SUPABASE_ANON_KEY</span> nas
+                  variáveis de ambiente (Vercel ou <span className="font-mono">.env</span>) e
+                  execute o script <span className="font-mono text-slate-200">supabase/schema.sql</span>.
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-2">
@@ -50,10 +77,11 @@ const Login: React.FC<LoginProps> = ({ onLogin, onBack }) => {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={`w-full bg-[#070A12] border ${
-                    error ? 'border-red-500' : 'border-white/10'
+                    errorMsg ? 'border-red-500/80' : 'border-white/10'
                   } rounded-xl pl-11 pr-4 py-3 text-sm text-white outline-none focus:border-[#3B82F6] transition-colors`}
                   placeholder="seu@email.com"
                 />
@@ -72,10 +100,11 @@ const Login: React.FC<LoginProps> = ({ onLogin, onBack }) => {
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className={`w-full bg-[#070A12] border ${
-                    error ? 'border-red-500' : 'border-white/10'
+                    errorMsg ? 'border-red-500/80' : 'border-white/10'
                   } rounded-xl pl-11 pr-4 py-3 text-sm text-white outline-none focus:border-[#3B82F6] transition-colors`}
                   placeholder="••••••••"
                 />
@@ -87,22 +116,25 @@ const Login: React.FC<LoginProps> = ({ onLogin, onBack }) => {
             </div>
           </div>
 
-          {error && (
-            <p className="text-red-400 text-xs flex items-center gap-2">
-              <ShieldAlert size={14} className="shrink-0" />
-              E-mail ou senha incorretos. Verifique suas credenciais.
+          {errorMsg && (
+            <p className="text-red-400 text-xs flex items-start gap-2">
+              <ShieldAlert size={15} className="shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
             </p>
           )}
 
           <button
             type="submit"
-            className="w-full py-3.5 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 group"
+            disabled={isSubmitting || !isCloudEnabled}
+            className="w-full py-3.5 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 group"
           >
-            Entrar no Painel
-            <ArrowRight
-              size={16}
-              className="group-hover:translate-x-0.5 transition-transform"
-            />
+            {isSubmitting ? 'Autenticando...' : 'Entrar no Painel'}
+            {!isSubmitting && (
+              <ArrowRight
+                size={16}
+                className="group-hover:translate-x-0.5 transition-transform"
+              />
+            )}
           </button>
 
           <button

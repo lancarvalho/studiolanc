@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   FileText,
   Upload,
@@ -44,16 +44,26 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
 
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setTitle(resume.title);
+    setSubtitle(resume.subtitle);
+    setSlugInput(resume.slug);
+    setPublicUrlInput(resume.publicUrl);
+    setShowInNav(resume.showInNav);
+    setActiveMode(resume.sourceType);
+  }, [resume]);
+
   const cleanSlugPreview = sanitizeFriendlySlug(slugInput);
   const fullFriendlyUrl = `${window.location.origin}/${cleanSlugPreview}`;
 
-  const handleSaveMeta = (e: React.FormEvent) => {
+  const handleSaveMeta = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -68,17 +78,28 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
     const sanitized = sanitizeFriendlySlug(slugInput);
     setSlugInput(sanitized);
 
-    updateResume({
-      title: title.trim() || 'Currículo',
-      subtitle: subtitle.trim() || 'Documento profissional',
-      slug: sanitized,
-      sourceType: activeMode,
-      publicUrl: publicUrlInput.trim(),
-      showInNav,
-    });
+    try {
+      setIsSaving(true);
+      await updateResume({
+        title: title.trim() || 'Currículo',
+        subtitle: subtitle.trim() || 'Documento profissional',
+        slug: sanitized,
+        sourceType: activeMode,
+        publicUrl: publicUrlInput.trim(),
+        showInNav,
+      });
 
-    setSavedFeedback(true);
-    setTimeout(() => setSavedFeedback(false), 2600);
+      setSavedFeedback(true);
+      setTimeout(() => setSavedFeedback(false), 2600);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível salvar as configurações no banco.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const processPdfFile = async (file: File) => {
@@ -100,8 +121,12 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
       setActiveMode('upload');
       setSavedFeedback(true);
       setTimeout(() => setSavedFeedback(false), 2600);
-    } catch {
-      setErrorMsg('Não foi possível salvar o PDF no navegador. Tente novamente.');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível enviar o PDF para o Supabase Storage.'
+      );
     } finally {
       setIsUploading(false);
     }
@@ -135,15 +160,25 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
   };
 
   const handleRemoveUpload = async () => {
-    await removeUploadedResumePdf();
-    setActiveMode(publicUrlInput.trim() ? 'url' : 'auto');
+    setErrorMsg('');
+    try {
+      setIsUploading(true);
+      await removeUploadedResumePdf();
+      setActiveMode(publicUrlInput.trim() ? 'url' : 'auto');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Não foi possível remover o PDF.'
+      );
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const activeSourceLabel =
     resume.sourceType === 'upload' && resumeMedia.hasUploadedFile
-      ? 'PDF enviado pelo painel'
+      ? 'PDF hospedado no Supabase Storage'
       : resume.sourceType === 'url' && resume.publicUrl.trim()
-      ? 'Link público / arquivo estático'
+      ? 'Link público externo'
       : 'PDF gerado automaticamente do perfil';
 
   return (
@@ -156,7 +191,7 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
           </p>
           <h1 className="font-display text-3xl font-bold text-white">Currículo (PDF)</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Publique seu currículo em PDF para abertura direta dentro do site, com link limpo e sem códigos.
+            Envie seu currículo para a nuvem e abra-o diretamente dentro do site com URL amigável.
           </p>
         </div>
 
@@ -269,11 +304,10 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
                 Arquivo PDF do Currículo
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Envie um arquivo PDF diretamente ou conecte um link público (Google Drive ou /curriculo.pdf).
+                Envie um PDF para o Supabase Storage (público para todos os visitantes) ou informe um link externo.
               </p>
             </div>
 
-            {/* Segmented Mode Control */}
             <div className="inline-flex items-center gap-1 p-1 bg-[#070A12] border border-white/[0.08] rounded-xl self-start sm:self-auto">
               <button
                 type="button"
@@ -339,11 +373,11 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
                 <Upload size={28} className="mx-auto text-[#3B82F6] mb-3" />
                 <p className="text-sm font-medium text-white mb-1">
                   {isUploading
-                    ? 'Salvando PDF...'
+                    ? 'Enviando PDF para a nuvem...'
                     : 'Arraste seu currículo em PDF aqui ou clique para selecionar'}
                 </p>
                 <p className="text-xs text-slate-400 mb-5">
-                  Formato suportado: PDF até 25 MB · Salvo localmente com pré-visualização imediata
+                  PDF até 25 MB · Hospedado no bucket <span className="font-mono text-slate-300">resumes</span> e publicado imediatamente
                 </p>
                 <button
                   type="button"
@@ -363,24 +397,21 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-white truncate">{resume.fileName}</p>
                       <p className="text-xs text-slate-400 font-mono tabular-nums">
-                        {formatFileSize(resume.fileSize)} · Armazenado no navegador
+                        {formatFileSize(resume.fileSize)} · Disponível publicamente na nuvem
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={handleRemoveUpload}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                    disabled={isUploading}
+                    onClick={() => void handleRemoveUpload()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/10 disabled:opacity-50 rounded-lg transition-colors"
                   >
                     <Trash2 size={14} />
                     Remover arquivo
                   </button>
                 </div>
               )}
-
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Dica para deploy público na Vercel: o upload acima salva o PDF imediatamente neste navegador. Para que qualquer visitante em outro dispositivo abra o mesmo arquivo na Vercel, utilize a aba <strong className="text-slate-300 font-medium">Link Público</strong> com um link do Google Drive ou o caminho <span className="font-mono text-slate-300">/curriculo.pdf</span> após colocar o arquivo na pasta <span className="font-mono text-slate-300">public/</span>.
-              </p>
             </div>
           )}
 
@@ -411,7 +442,7 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
                   Currículo em PDF gerado automaticamente
                 </p>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Monta um PDF real com seus dados de Perfil e Projetos cadastrados no painel, garantindo que <span className="font-mono text-slate-200">/{cleanSlugPreview}</span> funcione imediatamente.
+                  Monta um PDF real com seus dados de Perfil e Projetos salvos no banco, garantindo que <span className="font-mono text-slate-200">/{cleanSlugPreview}</span> funcione sempre.
                 </p>
               </div>
               {resumeMedia.downloadUrl && (
@@ -438,15 +469,16 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
             {savedFeedback && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
                 <Check size={14} />
-                Configurações do currículo salvas
+                Salvo na nuvem
               </span>
             )}
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-colors"
+              disabled={isSaving || isUploading}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors"
             >
               <Save size={16} />
-              Salvar Configurações
+              {isSaving ? 'Salvando...' : 'Salvar Configurações'}
             </button>
           </div>
         </section>

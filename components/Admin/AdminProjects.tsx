@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../AppContext';
-import { Plus, Trash2, Edit2, X, Check, Star } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, Check, Star, AlertCircle } from 'lucide-react';
 import { Project } from '../../types';
 
 const AdminProjects: React.FC = () => {
@@ -8,6 +8,8 @@ const AdminProjects: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const [formData, setFormData] = useState({
     name: '',
@@ -21,6 +23,7 @@ const AdminProjects: React.FC = () => {
   });
 
   const handleOpenModal = (project?: Project) => {
+    setErrorMsg('');
     if (project) {
       setEditingProject(project);
       setFormData({
@@ -49,9 +52,10 @@ const AdminProjects: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const thumbnail = `https://s0.wp.com/mshots/v1/${formData.deployUrl}?w=800`;
+    setErrorMsg('');
+    const thumbnail = `https://s0.wp.com/mshots/v1/${formData.deployUrl.trim()}?w=800`;
     const stack = formData.stackText
       .split(',')
       .map((item) => item.trim())
@@ -69,15 +73,50 @@ const AdminProjects: React.FC = () => {
       thumbnailUrl: thumbnail,
     };
 
-    if (editingProject) {
-      editProject({ ...editingProject, ...payload });
-    } else {
-      addProject({
-        id: Math.random().toString(36).slice(2, 11),
-        ...payload,
-      });
+    try {
+      setIsSaving(true);
+      if (editingProject) {
+        await editProject({ ...editingProject, ...payload });
+      } else {
+        const slugId =
+          payload.name
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '') || `proj-${Date.now()}`;
+        const uniqueId = projects.some((p) => p.id === slugId)
+          ? `${slugId}-${Date.now().toString(36)}`
+          : slugId;
+
+        await addProject({
+          id: uniqueId,
+          ...payload,
+        });
+      }
+      setIsModalOpen(false);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Não foi possível salvar o projeto.'
+      );
+    } finally {
+      setIsSaving(false);
     }
-    setIsModalOpen(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    setErrorMsg('');
+    try {
+      setIsSaving(true);
+      await deleteProject(id);
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Não foi possível excluir o projeto.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -98,6 +137,13 @@ const AdminProjects: React.FC = () => {
           Novo Projeto
         </button>
       </div>
+
+      {errorMsg && !isModalOpen && (
+        <div className="flex items-center gap-2 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-300">
+          <AlertCircle size={16} className="shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       <div className="bg-[#0D121F] border border-white/[0.08] rounded-2xl overflow-x-auto">
         <table className="w-full text-left min-w-[640px]">
@@ -143,11 +189,9 @@ const AdminProjects: React.FC = () => {
                     <div className="inline-flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          deleteProject(project.id);
-                          setConfirmDeleteId(null);
-                        }}
-                        className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg"
+                        disabled={isSaving}
+                        onClick={() => void handleDelete(project.id)}
+                        className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-500 disabled:opacity-50 rounded-lg"
                       >
                         Confirmar
                       </button>
@@ -314,12 +358,24 @@ const AdminProjects: React.FC = () => {
                 </span>
               </label>
 
+              {errorMsg && (
+                <div className="flex items-center gap-2 text-xs text-red-400">
+                  <AlertCircle size={15} className="shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-3.5 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+                disabled={isSaving}
+                className="w-full py-3.5 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
               >
                 <Check size={18} />
-                {editingProject ? 'Salvar Alterações' : 'Criar Projeto'}
+                {isSaving
+                  ? 'Salvando...'
+                  : editingProject
+                  ? 'Salvar Alterações'
+                  : 'Criar Projeto'}
               </button>
             </form>
           </div>

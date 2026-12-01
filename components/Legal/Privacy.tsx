@@ -39,10 +39,10 @@ const Privacy: React.FC<PrivacyProps> = ({ onBack }) => {
 
           <section>
             <h2 className="font-display text-xl font-semibold text-white mb-3">
-              2. Armazenamento Local
+              2. Autenticação e Armazenamento
             </h2>
             <p className="text-sm sm:text-base text-slate-300/90">
-              Utilizamos LocalStorage e IndexedDB localmente no navegador exclusivamente para persistência das configurações administrativas, catálogo de projetos e gerenciamento de documentos PDF no painel do administrador.
+              Os dados públicos do portfólio e o currículo em PDF são armazenados em nuvem via Supabase, com autenticação administrativa protegida por sessão segura exclusivamente para o proprietário do site.
             </p>
           </section>
 

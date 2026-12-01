@@ -30,6 +30,7 @@ export interface ResumeConfig {
   slug: string;
   sourceType: ResumeSourceType;
   publicUrl: string;
+  storagePath?: string;
   fileName: string;
   fileSize?: number;
   updatedAt: string;

@@ -1,17 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../AppContext';
-import { Save, Check } from 'lucide-react';
+import { Save, Check, AlertCircle } from 'lucide-react';
 
 const AdminSettings: React.FC = () => {
   const { profile, updateProfile } = useApp();
   const [formData, setFormData] = useState(profile);
+  const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setFormData(profile);
+  }, [profile]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfile(formData);
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2600);
+    setErrorMsg('');
+    try {
+      setIsSaving(true);
+      await updateProfile(formData);
+      setIsSaved(true);
+      setTimeout(() => setIsSaved(false), 2600);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Não foi possível salvar o perfil.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -123,19 +139,27 @@ const AdminSettings: React.FC = () => {
           </div>
         </section>
 
+        {errorMsg && (
+          <div className="flex items-center gap-2 text-xs text-red-400">
+            <AlertCircle size={15} className="shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
         <div className="flex items-center justify-end gap-4">
           {isSaved && (
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
               <Check size={14} />
-              Configurações salvas
+              Salvo no Supabase
             </span>
           )}
           <button
             type="submit"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-colors"
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors"
           >
             <Save size={16} />
-            Salvar Alterações
+            {isSaving ? 'Salvando...' : 'Salvar Alterações'}
           </button>
         </div>
       </form>

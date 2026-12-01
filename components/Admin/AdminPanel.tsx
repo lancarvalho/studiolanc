@@ -14,9 +14,10 @@ import AdminProjects from './AdminProjects';
 import AdminResume from './AdminResume';
 import AdminSettings from './AdminSettings';
 import Logo from '../Logo';
+import { useApp } from '../../AppContext';
 
 interface AdminPanelProps {
-  onLogout: () => void;
+  onLogout: () => void | Promise<void>;
   onExit: () => void;
   onOpenResume: () => void;
 }
@@ -24,6 +25,7 @@ interface AdminPanelProps {
 export type AdminTab = 'dashboard' | 'projects' | 'resume' | 'settings';
 
 const AdminPanel: React.FC<AdminPanelProps> = ({ onLogout, onExit, onOpenResume }) => {
+  const { authUser } = useApp();
   const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -86,7 +88,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onLogout, onExit, onOpenResume 
             </button>
             <button
               type="button"
-              onClick={onLogout}
+              onClick={() => void onLogout()}
               className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-red-400 bg-red-500/10"
             >
               <LogOut size={16} />
@@ -124,6 +126,11 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onLogout, onExit, onOpenResume 
         </nav>
 
         <div className="p-4 border-t border-white/[0.08] space-y-1.5">
+          {authUser?.email && (
+            <p className="px-4 py-1.5 text-xs text-slate-500 truncate" title={authUser.email}>
+              {authUser.email}
+            </p>
+          )}
           <button
             type="button"
             onClick={onExit}
@@ -134,7 +141,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onLogout, onExit, onOpenResume 
           </button>
           <button
             type="button"
-            onClick={onLogout}
+            onClick={() => void onLogout()}
             className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
           >
             <LogOut size={18} />
