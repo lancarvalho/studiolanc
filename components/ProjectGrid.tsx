@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Search, X, Github, ArrowUpRight, Globe } from 'lucide-react';
+import { Search, X, Github, ArrowUpRight } from 'lucide-react';
 import ProjectCard from './ProjectCard';
+import ProjectCoverFallback from './ProjectCoverFallback';
 import { useApp } from '../AppContext';
 import { Project } from '../types';
 
@@ -168,12 +169,7 @@ const ProjectGrid: React.FC = () => {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0F172A] to-[#0A0F1A] p-8 text-center">
-                  <Globe size={36} className="text-[#3B82F6] mb-3" />
-                  <p className="font-display text-2xl font-bold text-white">
-                    {selectedProject.name}
-                  </p>
-                </div>
+                <ProjectCoverFallback project={selectedProject} large />
               )}
               <button
                 type="button"

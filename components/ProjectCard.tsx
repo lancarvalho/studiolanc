@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Project } from '../types';
-import { Github, ArrowUpRight, Globe, Maximize2 } from 'lucide-react';
+import { Github, ArrowUpRight, Maximize2 } from 'lucide-react';
+import ProjectCoverFallback from './ProjectCoverFallback';
 
 interface ProjectCardProps {
   project: Project;
@@ -9,10 +10,6 @@ interface ProjectCardProps {
 
 const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) => {
   const [imageError, setImageError] = useState(false);
-
-  const cleanDomain = project.deployUrl
-    .replace(/^https?:\/\//, '')
-    .replace(/\/$/, '');
 
   return (
     <article className="group relative flex flex-col bg-[#0D121F] border border-white/[0.08] rounded-2xl overflow-hidden transition-all duration-200 ease-out hover:scale-[1.025] hover:-translate-y-1 hover:border-[#3B82F6]/60 hover:shadow-[0_0_30px_-6px_rgba(59,130,246,0.38)]">
@@ -35,13 +32,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, onSelect }) => {
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#131E36] to-[#0A0F1A] p-6 text-center">
-            <Globe size={24} className="text-[#3B82F6]/70 mb-2" />
-            <span className="font-display text-lg font-semibold text-white">
-              {project.name}
-            </span>
-            <span className="text-xs font-mono text-slate-400 mt-1">{cleanDomain}</span>
-          </div>
+          <ProjectCoverFallback project={project} />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0D121F]/80 via-transparent to-transparent" />
         <span className="absolute top-3 right-3 p-2 rounded-lg bg-[#070A12]/75 text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity duration-200 backdrop-blur-sm">

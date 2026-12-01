@@ -427,6 +427,20 @@ const AdminProjects: React.FC = () => {
                       <RefreshCw size={13} />
                       Captura auto
                     </button>
+                    {formData.thumbnailUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            thumbnailUrl: '',
+                          }))
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
+                      >
+                        Limpar
+                      </button>
+                    )}
                   </div>
                 </div>
                 <input
