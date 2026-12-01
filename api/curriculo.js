@@ -1,36 +1,7 @@
-interface RuntimeEnv {
-  VITE_SUPABASE_URL?: string;
-  SUPABASE_URL?: string;
-  VITE_SUPABASE_ANON_KEY?: string;
-  SUPABASE_ANON_KEY?: string;
-}
+'use strict';
 
-interface NodeLikeRequest {
-  method?: string;
-  url?: string;
-  headers?: Record<string, string | string[] | undefined>;
-}
-
-interface NodeLikeResponse {
-  statusCode: number;
-  setHeader: (name: string, value: string) => void;
-  end: (chunk?: string | Uint8Array) => void;
-}
-
-interface ResumeSettingsRow {
-  slug?: string;
-  source_type?: string;
-  storage_path?: string;
-  file_name?: string;
-}
-
-function getRuntimeEnv(): RuntimeEnv {
-  const g = globalThis as unknown as { process?: { env?: RuntimeEnv } };
-  return g.process?.env ?? {};
-}
-
-function sanitizePdfFilename(raw?: string): string {
-  const cleaned = (raw || 'Curriculo.pdf')
+function sanitizePdfFilename(raw) {
+  const cleaned = String(raw || 'Curriculo.pdf')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9._-]/g, '_')
@@ -41,40 +12,40 @@ function sanitizePdfFilename(raw?: string): string {
   return cleaned.toLowerCase().endsWith('.pdf') ? cleaned : `${cleaned}.pdf`;
 }
 
-function isValidStoragePath(path: string): boolean {
+function isValidStoragePath(path) {
   if (!path || path.includes('..') || path.includes('\\')) return false;
   return /^curriculo\/[a-zA-Z0-9._-]+\.pdf$/i.test(path);
 }
 
-function sendText(res: NodeLikeResponse, status: number, message: string): void {
+function sendText(res, status, message) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   res.end(message);
 }
 
-export default async function handler(
-  req: NodeLikeRequest,
-  res: NodeLikeResponse
-): Promise<void> {
+module.exports = async function handler(req, res) {
   try {
-    const method = (req.method || 'GET').toUpperCase();
+    const method = String(req.method || 'GET').toUpperCase();
     if (method !== 'GET' && method !== 'HEAD') {
       res.setHeader('Allow', 'GET, HEAD');
       sendText(res, 405, 'Método não permitido.');
       return;
     }
 
-    const env = getRuntimeEnv();
-    const rawSupabaseUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim();
-    const supabaseAnonKey = (env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY || '').trim();
+    const rawSupabaseUrl = String(
+      process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || ''
+    ).trim();
+    const supabaseAnonKey = String(
+      process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || ''
+    ).trim();
 
     if (!rawSupabaseUrl || !supabaseAnonKey) {
       sendText(res, 500, 'Configuração do Supabase ausente no servidor.');
       return;
     }
 
-    let supabaseOrigin: string;
+    let supabaseOrigin;
     try {
       const parsed = new URL(rawSupabaseUrl);
       if (parsed.protocol !== 'https:') {
@@ -87,10 +58,12 @@ export default async function handler(
       return;
     }
 
-    const rawHost = req.headers?.host;
+    const rawHost = req.headers && req.headers.host;
     const host = Array.isArray(rawHost) ? rawHost[0] : rawHost || 'studiolanc.vercel.app';
     const reqUrl = new URL(req.url || '/api/curriculo', `https://${host}`);
-    const requestedSlug = (reqUrl.searchParams.get('slug') || '').trim().toLowerCase();
+    const requestedSlug = String(reqUrl.searchParams.get('slug') || '')
+      .trim()
+      .toLowerCase();
     const forceDownload = reqUrl.searchParams.get('download') === '1';
 
     const metaResponse = await fetch(
@@ -109,15 +82,15 @@ export default async function handler(
       return;
     }
 
-    const rows = (await metaResponse.json()) as ResumeSettingsRow[];
-    const record = Array.isArray(rows) ? rows[0] : undefined;
+    const rows = await metaResponse.json();
+    const record = Array.isArray(rows) ? rows[0] : null;
 
     if (!record) {
       sendText(res, 404, 'Currículo não encontrado.');
       return;
     }
 
-    const activeSlug = (record.slug || 'curriculo').trim().toLowerCase();
+    const activeSlug = String(record.slug || 'curriculo').trim().toLowerCase();
     if (
       requestedSlug &&
       requestedSlug !== activeSlug &&
@@ -128,7 +101,7 @@ export default async function handler(
       return;
     }
 
-    const storagePath = (record.storage_path || '').trim();
+    const storagePath = String(record.storage_path || '').trim();
     if (!isValidStoragePath(storagePath)) {
       sendText(res, 404, 'Nenhum arquivo PDF hospedado no momento.');
       return;
@@ -142,14 +115,14 @@ export default async function handler(
       return;
     }
 
-    const pdfBytes = new Uint8Array(await pdfResponse.arrayBuffer());
+    const pdfBuffer = Buffer.from(await pdfResponse.arrayBuffer());
     const safeFileName = sanitizePdfFilename(record.file_name);
     const disposition = forceDownload ? 'attachment' : 'inline';
 
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
-    res.setHeader('Content-Length', String(pdfBytes.byteLength));
+    res.setHeader('Content-Length', String(pdfBuffer.length));
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300');
     res.setHeader('X-Content-Type-Options', 'nosniff');
 
@@ -158,9 +131,9 @@ export default async function handler(
       return;
     }
 
-    res.end(pdfBytes);
+    res.end(pdfBuffer);
   } catch (err) {
     console.error('Erro ao servir currículo PDF:', err);
     sendText(res, 500, 'Erro temporário ao carregar o arquivo PDF.');
   }
-}
+};
