@@ -167,20 +167,22 @@ const ExperienceSection: React.FC<ExperienceSectionProps> = ({ onOpenResume }) =
         )}
 
         {/* Resume Alignment Footer Strip */}
-        <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <p className="text-xs font-mono text-slate-500">
-            /{resume.slug}
-          </p>
-          <button
-            type="button"
-            onClick={onOpenResume}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#3B82F6] hover:text-blue-400 transition-colors self-start sm:self-auto"
-          >
-            <FileText size={15} />
-            {copy.openFullResume}
-            <ArrowUpRight size={15} />
-          </button>
-        </div>
+        {resume.showInNav && (
+          <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="text-xs font-mono text-slate-500">
+              /{resume.slug}
+            </p>
+            <button
+              type="button"
+              onClick={onOpenResume}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#3B82F6] hover:text-blue-400 transition-colors self-start sm:self-auto"
+            >
+              <FileText size={15} />
+              {copy.openFullResume}
+              <ArrowUpRight size={15} />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

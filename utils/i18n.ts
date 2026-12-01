@@ -178,6 +178,11 @@ export const UI_COPY = {
       mobileFallbackBefore:
         'Caso seu navegador móvel não exiba o PDF diretamente acima, utilize os botões',
       mobileFallbackOr: 'ou',
+      hiddenTitle: 'Currículo temporariamente indisponível',
+      hiddenDesc:
+        'O documento de currículo não está público no momento. Caso precise de informações profissionais, entre em contato diretamente.',
+      hiddenAdminBanner:
+        'Modo Admin: o currículo está oculto em todo o site para visitantes. Você pode reativá-lo em Admin → Currículo.',
     },
     footer: {
       resume: 'Currículo',
@@ -381,6 +386,11 @@ export const UI_COPY = {
       mobileFallbackBefore:
         'If your mobile browser does not render the embedded PDF above, use',
       mobileFallbackOr: 'or',
+      hiddenTitle: 'Resume temporarily unavailable',
+      hiddenDesc:
+        'The resume document is currently hidden from public view. Please reach out directly if you need professional details.',
+      hiddenAdminBanner:
+        'Admin Preview: resume is currently hidden across the public site. Re-enable it anytime in Admin → Resume.',
     },
     footer: {
       resume: 'Resume',
@@ -416,9 +426,13 @@ export function getLocalizedProfile(profile: Profile, lang: Language) {
       title: profile.titleEn?.trim() || profile.title,
       subtitle: profile.subtitleEn?.trim() || profile.subtitle,
       bio: profile.bioEn?.trim() || profile.bio,
+      footerNote: profile.footerNoteEn?.trim() || profile.footerNote || '',
     };
   }
-  return profile;
+  return {
+    ...profile,
+    footerNote: profile.footerNote?.trim() || '',
+  };
 }
 
 export function getLocalizedProject(project: Project, lang: Language) {

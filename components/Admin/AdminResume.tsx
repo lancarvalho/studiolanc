@@ -11,6 +11,8 @@ import {
   Save,
   AlertCircle,
   Download,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useApp } from '../../AppContext';
 import { Language, ResumeSourceType } from '../../types';
@@ -48,6 +50,7 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
   const [isDraggingPt, setIsDraggingPt] = useState(false);
   const [isUploadingLang, setIsUploadingLang] = useState<Language | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isTogglingVisibility, setIsTogglingVisibility] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -69,6 +72,27 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
 
   const cleanSlugPreview = sanitizeFriendlySlug(slugInput);
   const fullFriendlyUrl = `${window.location.origin}/${cleanSlugPreview}`;
+
+  const handleToggleGlobalResume = async () => {
+    const nextValue = !showInNav;
+    setErrorMsg('');
+    setShowInNav(nextValue);
+    try {
+      setIsTogglingVisibility(true);
+      await updateResume({ showInNav: nextValue });
+      setSavedFeedback(true);
+      setTimeout(() => setSavedFeedback(false), 2200);
+    } catch (err) {
+      setShowInNav(!nextValue);
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível alterar a visibilidade do currículo.'
+      );
+    } finally {
+      setIsTogglingVisibility(false);
+    }
+  };
 
   const handleSaveMeta = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -238,6 +262,58 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
         </div>
       </div>
 
+      {/* Master Visibility On/Off Switch */}
+      <section className="rounded-2xl bg-[#0D121F] border border-white/[0.08] p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="flex items-start gap-4 min-w-0">
+          <div
+            className={`p-3 rounded-xl border shrink-0 ${
+              showInNav
+                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
+                : 'bg-white/5 border-white/10 text-slate-400'
+            }`}
+          >
+            {showInNav ? <Eye size={20} /> : <EyeOff size={20} />}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="font-display text-base font-semibold text-white">
+                Exibir Currículo no Site
+              </h2>
+              <span
+                className={`text-xs font-mono font-medium ${
+                  showInNav ? 'text-emerald-400' : 'text-slate-400'
+                }`}
+              >
+                {showInNav ? '· Ativado' : '· Desativado'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed mt-1">
+              {showInNav
+                ? 'Visível em todas as seções: Topo, Hero, faixa abaixo da Hero, Trajetória, Contato e Rodapé (link e ícone).'
+                : 'Oculto simultaneamente em todo o site: Topo, Hero, faixa abaixo da Hero, Trajetória, Contato, Rodapé e acesso público.'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={showInNav}
+          aria-label="Ativar ou desativar currículo em todo o site"
+          disabled={isTogglingVisibility}
+          onClick={() => void handleToggleGlobalResume()}
+          className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] self-start sm:self-center ${
+            showInNav ? 'bg-emerald-500' : 'bg-slate-700'
+          }`}
+        >
+          <span
+            className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 ${
+              showInNav ? 'translate-x-6' : 'translate-x-0.5'
+            }`}
+          />
+        </button>
+      </section>
+
       {/* Friendly URL & Metadata Form */}
       <form onSubmit={handleSaveMeta} className="space-y-6">
         <section className="rounded-2xl bg-[#0D121F] border border-white/[0.08] p-6 sm:p-8 space-y-6">
@@ -309,39 +385,25 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-end">
-            <div>
-              <label className="block text-xs font-medium text-slate-400 mb-2">
-                Slug da URL amigável (sem códigos ou UUIDs)
-              </label>
-              <div className="flex items-center bg-[#070A12] border border-white/10 focus-within:border-[#3B82F6] rounded-xl overflow-hidden transition-colors">
-                <span className="pl-4 pr-1 text-xs font-mono text-slate-500 select-none">
-                  /
-                </span>
-                <input
-                  type="text"
-                  value={slugInput}
-                  onChange={(e) => setSlugInput(e.target.value)}
-                  placeholder="curriculo"
-                  className="w-full bg-transparent pr-4 py-2.5 text-sm font-mono text-white outline-none"
-                />
-              </div>
-              <p className="text-xs text-slate-500 mt-1.5">
-                Resultado limpo: <span className="font-mono text-slate-300">/{cleanSlugPreview}</span>
-              </p>
-            </div>
-
-            <label className="flex items-center gap-3 p-3.5 rounded-xl bg-[#070A12] border border-white/[0.08] cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={showInNav}
-                onChange={(e) => setShowInNav(e.target.checked)}
-                className="w-4 h-4 accent-[#3B82F6] rounded"
-              />
-              <span className="text-sm text-slate-200">
-                Exibir botão &ldquo;Currículo&rdquo; no cabeçalho do site
-              </span>
+          <div className="max-w-md">
+            <label className="block text-xs font-medium text-slate-400 mb-2">
+              Slug da URL amigável (sem códigos ou UUIDs)
             </label>
+            <div className="flex items-center bg-[#070A12] border border-white/10 focus-within:border-[#3B82F6] rounded-xl overflow-hidden transition-colors">
+              <span className="pl-4 pr-1 text-xs font-mono text-slate-500 select-none">
+                /
+              </span>
+              <input
+                type="text"
+                value={slugInput}
+                onChange={(e) => setSlugInput(e.target.value)}
+                placeholder="curriculo"
+                className="w-full bg-transparent pr-4 py-2.5 text-sm font-mono text-white outline-none"
+              />
+            </div>
+            <p className="text-xs text-slate-500 mt-1.5">
+              Resultado limpo: <span className="font-mono text-slate-300">/{cleanSlugPreview}</span>
+            </p>
           </div>
         </section>
 

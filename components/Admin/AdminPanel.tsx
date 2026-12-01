@@ -61,7 +61,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
       icon: <Mail size={18} />,
       count: unreadMessagesCount,
     },
-    { id: 'settings', label: 'Perfil', icon: <UserCog size={18} /> },
+    { id: 'settings', label: 'Perfil & Rodapé', icon: <UserCog size={18} /> },
   ];
 
   const handleSelectTab = (tab: AdminTab) => {

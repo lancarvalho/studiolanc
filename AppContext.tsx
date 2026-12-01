@@ -225,12 +225,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!active) return;
 
         if (data.profile) {
+          const rawLinkedin = (data.profile.linkedinUrl || '').trim();
+          const isPlaceholderLinkedin =
+            !rawLinkedin ||
+            /^https?:\/\/(www\.)?linkedin\.com\/?$/i.test(rawLinkedin);
+
           setProfile({
             ...INITIAL_PROFILE,
             ...data.profile,
+            linkedinUrl: isPlaceholderLinkedin
+              ? INITIAL_PROFILE.linkedinUrl
+              : rawLinkedin,
             titleEn: data.profile.titleEn || INITIAL_PROFILE.titleEn,
             subtitleEn: data.profile.subtitleEn || INITIAL_PROFILE.subtitleEn,
             bioEn: data.profile.bioEn || INITIAL_PROFILE.bioEn,
+            extraSocialLinks:
+              data.profile.extraSocialLinks && data.profile.extraSocialLinks.length === 3
+                ? data.profile.extraSocialLinks
+                : INITIAL_PROFILE.extraSocialLinks,
+            footerShowLegal: data.profile.footerShowLegal ?? true,
           });
         }
         if (data.projects && data.projects.length > 0) {

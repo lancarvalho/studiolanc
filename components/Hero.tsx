@@ -90,14 +90,16 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                 <ArrowRight size={16} />
               </button>
 
-              <button
-                type="button"
-                onClick={onOpenResume}
-                className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#0D121F] hover:bg-[#141C2E] text-slate-100 text-sm font-semibold rounded-xl border border-white/10 hover:border-white/20 transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
-              >
-                <FileText size={16} className="text-[#3B82F6]" />
-                {copy.openResume}
-              </button>
+              {resume.showInNav && (
+                <button
+                  type="button"
+                  onClick={onOpenResume}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#0D121F] hover:bg-[#141C2E] text-slate-100 text-sm font-semibold rounded-xl border border-white/10 hover:border-white/20 transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+                >
+                  <FileText size={16} className="text-[#3B82F6]" />
+                  {copy.openResume}
+                </button>
+              )}
 
               <a
                 href={profile.githubUrl}
@@ -212,8 +214,14 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
           </div>
         </div>
 
-        {/* Full-Width 4-Column Architectural Strip Below Hero Split */}
-        <div className="mt-14 pt-8 border-t border-white/[0.08] grid grid-cols-2 lg:grid-cols-4 gap-8">
+        {/* Full-Width Architectural Strip Below Hero Split */}
+        <div
+          className={`mt-14 pt-8 border-t border-white/[0.08] grid gap-8 ${
+            resume.showInNav
+              ? 'grid-cols-2 lg:grid-cols-4'
+              : 'grid-cols-1 sm:grid-cols-3'
+          }`}
+        >
           <div>
             <p className="font-display text-2xl sm:text-3xl font-bold text-white tabular-nums">
               {String(projects.length).padStart(2, '0')}
@@ -226,19 +234,21 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
             <p className="mt-1 text-sm text-slate-400">React · TypeScript · Node.js</p>
           </div>
 
-          <div>
-            <button
-              type="button"
-              onClick={onOpenResume}
-              className="text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] rounded-md"
-            >
-              <p className="font-mono text-lg sm:text-xl font-medium text-[#3B82F6] group-hover:text-blue-400 transition-colors inline-flex items-center gap-1.5">
-                /{resume.slug}
-                <ArrowUpRight size={16} />
-              </p>
-              <p className="mt-1 text-sm text-slate-400">{copy.resumeInSite}</p>
-            </button>
-          </div>
+          {resume.showInNav && (
+            <div>
+              <button
+                type="button"
+                onClick={onOpenResume}
+                className="text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] rounded-md"
+              >
+                <p className="font-mono text-lg sm:text-xl font-medium text-[#3B82F6] group-hover:text-blue-400 transition-colors inline-flex items-center gap-1.5">
+                  /{resume.slug}
+                  <ArrowUpRight size={16} />
+                </p>
+                <p className="mt-1 text-sm text-slate-400">{copy.resumeInSite}</p>
+              </button>
+            </div>
+          )}
 
           <div>
             <p className="font-display text-2xl sm:text-3xl font-bold text-white truncate">

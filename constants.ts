@@ -11,9 +11,14 @@ export const INITIAL_PROFILE: Profile = {
     'Fullstack Developer focused on crafting scalable, modern, high-impact digital products. Specialized in React, TypeScript, Node.js, and modern cloud architecture.',
   location: 'Belo Horizonte, Brasil',
   githubUrl: 'https://github.com/lancarvalho',
-  linkedinUrl: 'https://linkedin.com',
+  linkedinUrl: 'https://www.linkedin.com/in/luizancarvalho/',
   email: 'luizaugustobhz@gmail.com',
   whatsapp: '',
+  extraSocialLinks: ['', '', ''],
+  footerCopyright: '',
+  footerNote: '',
+  footerNoteEn: '',
+  footerShowLegal: true,
 };
 
 export const INITIAL_RESUME: ResumeConfig = {

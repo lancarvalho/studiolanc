@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../AppContext';
 import {
   FolderKanban,
@@ -27,7 +27,18 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     profile,
     messages,
     unreadMessagesCount,
+    updateResume,
   } = useApp();
+  const [isTogglingResume, setIsTogglingResume] = useState(false);
+
+  const handleToggleResume = async () => {
+    try {
+      setIsTogglingResume(true);
+      await updateResume({ showInNav: !resume.showInNav });
+    } finally {
+      setIsTogglingResume(false);
+    }
+  };
 
   const categoryCount = new Set(projects.map((p) => p.category || 'Projeto Web')).size;
   const resumeSourceLabel =
@@ -91,12 +102,33 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </p>
         </button>
 
-        <div className="bg-[#0D121F] border border-white/[0.08] p-6 rounded-2xl">
-          <p className="text-xs text-slate-400 mb-3">Currículo (PT / EN)</p>
+        <div className="bg-[#0D121F] border border-white/[0.08] p-6 rounded-2xl flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <p className="text-xs text-slate-400">Currículo (PT / EN)</p>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={resume.showInNav}
+              aria-label="Ativar ou ocultar currículo no site"
+              disabled={isTogglingResume}
+              onClick={() => void handleToggleResume()}
+              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:opacity-60 ${
+                resume.showInNav ? 'bg-emerald-500' : 'bg-slate-700'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                  resume.showInNav ? 'translate-x-4' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
           <p className="font-mono text-xl font-semibold text-[#3B82F6]">
             /{resume.slug}
           </p>
-          <p className="text-xs text-slate-500 mt-3">{resumeSourceLabel}</p>
+          <p className="text-xs text-slate-500 mt-3">
+            {resume.showInNav ? `Ativo · ${resumeSourceLabel}` : 'Oculto em todo o site'}
+          </p>
         </div>
       </div>
 
@@ -165,10 +197,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         >
           <UserCog size={20} className="text-[#3B82F6] mb-4" />
           <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
-            Perfil, Bio EN & WhatsApp
+            Perfil, Redes & Rodapé
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Edite sua bio em PT/EN, redes sociais e configure seu WhatsApp.
+            Edite bio PT/EN, LinkedIn, 3 redes extras automáticas, WhatsApp e rodapé.
           </p>
         </button>
       </div>

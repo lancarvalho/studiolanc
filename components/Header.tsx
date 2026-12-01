@@ -227,16 +227,18 @@ const Header: React.FC<HeaderProps> = ({
           >
             {copy.adminPanel}
           </button>
-          <div className="pt-2 border-t border-white/[0.06]">
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#3B82F6] hover:bg-[#2563EB] rounded-xl transition-colors"
-            >
-              <FileText size={16} />
-              {activeView === 'resume' ? copy.backToPortfolio : copy.openResumePdf}
-            </button>
-          </div>
+          {(resume.showInNav || activeView === 'resume') && (
+            <div className="pt-2 border-t border-white/[0.06]">
+              <button
+                type="button"
+                onClick={handlePrimaryAction}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-[#3B82F6] hover:bg-[#2563EB] rounded-xl transition-colors"
+              >
+                <FileText size={16} />
+                {activeView === 'resume' ? copy.backToPortfolio : copy.openResumePdf}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </header>

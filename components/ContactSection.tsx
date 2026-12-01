@@ -152,22 +152,24 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
               )}
 
               {/* Embedded Resume Link */}
-              <div className="py-4 flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-xs text-slate-500 mb-0.5">{copy.resumePdf}</p>
-                  <p className="text-xs font-mono text-slate-300 truncate">
-                    /{resume.slug}
-                  </p>
+              {resume.showInNav && (
+                <div className="py-4 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-xs text-slate-500 mb-0.5">{copy.resumePdf}</p>
+                    <p className="text-xs font-mono text-slate-300 truncate">
+                      /{resume.slug}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenResume}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#3B82F6] hover:text-white bg-[#3B82F6]/10 hover:bg-[#3B82F6] rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <FileText size={13} />
+                    {copy.openPdf}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={onOpenResume}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#3B82F6] hover:text-white bg-[#3B82F6]/10 hover:bg-[#3B82F6] rounded-lg transition-colors whitespace-nowrap shrink-0"
-                >
-                  <FileText size={13} />
-                  {copy.openPdf}
-                </button>
-              </div>
+              )}
             </div>
 
             {profile.location && (

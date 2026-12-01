@@ -20,7 +20,7 @@ interface ResumeViewerProps {
 }
 
 const ResumeViewer: React.FC<ResumeViewerProps> = ({ onBack, onOpenAdmin }) => {
-  const { resume, resumeMedia, isLoadingPdf, language } = useApp();
+  const { resume, resumeMedia, isLoadingPdf, language, authUser } = useApp();
   const copy = UI_COPY[language].resumeViewer;
   const localizedMeta = getLocalizedResumeMeta(resume, language);
   const [copied, setCopied] = useState(false);
@@ -51,6 +51,32 @@ const ResumeViewer: React.FC<ResumeViewerProps> = ({ onBack, onOpenAdmin }) => {
     }
   };
 
+  if (!resume.showInNav && !authUser) {
+    return (
+      <section className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-xl mx-auto rounded-2xl border border-white/[0.08] bg-[#0D121F] p-8 sm:p-10 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 text-slate-400 flex items-center justify-center mx-auto mb-5">
+            <FileText size={22} />
+          </div>
+          <h1 className="font-display text-2xl font-bold text-white mb-2">
+            {copy.hiddenTitle}
+          </h1>
+          <p className="text-sm text-slate-400 leading-relaxed mb-7">
+            {copy.hiddenDesc}
+          </p>
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-colors"
+          >
+            <ArrowLeft size={16} />
+            {copy.backToPortfolio}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="pt-28 pb-20 px-4 sm:px-6 lg:px-8">
       <div
@@ -58,6 +84,19 @@ const ResumeViewer: React.FC<ResumeViewerProps> = ({ onBack, onOpenAdmin }) => {
           isExpanded ? 'max-w-[1440px]' : 'max-w-6xl'
         } mx-auto transition-all duration-200`}
       >
+        {!resume.showInNav && authUser && (
+          <div className="mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-3">
+            <span>{copy.hiddenAdminBanner}</span>
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="font-semibold text-amber-300 hover:text-white underline underline-offset-4"
+            >
+              {copy.manage}
+            </button>
+          </div>
+        )}
+
         {/* Back link */}
         <div className="mb-6">
           <button

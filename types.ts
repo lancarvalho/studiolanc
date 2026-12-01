@@ -38,6 +38,11 @@ export interface Profile {
   linkedinUrl: string;
   email: string;
   whatsapp?: string;
+  extraSocialLinks?: string[];
+  footerCopyright?: string;
+  footerNote?: string;
+  footerNoteEn?: string;
+  footerShowLegal?: boolean;
 }
 
 export type ResumeSourceType = 'auto' | 'upload' | 'url';

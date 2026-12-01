@@ -56,6 +56,11 @@ interface ProfileRow {
   linkedin_url: string;
   email: string;
   whatsapp?: string | null;
+  extra_social_links?: string[] | null;
+  footer_copyright?: string | null;
+  footer_note?: string | null;
+  footer_note_en?: string | null;
+  footer_show_legal?: boolean | null;
 }
 
 interface ProjectRow {
@@ -166,6 +171,8 @@ function isMissingTableError(error: { code?: string; message?: string } | null):
 }
 
 function mapProfileFromRow(row: ProfileRow): Profile {
+  const rawExtras = Array.isArray(row.extra_social_links) ? row.extra_social_links : [];
+  const paddedExtras = [rawExtras[0] || '', rawExtras[1] || '', rawExtras[2] || ''];
   return {
     name: row.name,
     title: row.title,
@@ -179,6 +186,11 @@ function mapProfileFromRow(row: ProfileRow): Profile {
     linkedinUrl: row.linkedin_url,
     email: row.email,
     whatsapp: row.whatsapp || '',
+    extraSocialLinks: paddedExtras,
+    footerCopyright: row.footer_copyright || '',
+    footerNote: row.footer_note || '',
+    footerNoteEn: row.footer_note_en || '',
+    footerShowLegal: row.footer_show_legal ?? true,
   };
 }
 
@@ -318,9 +330,14 @@ export async function fetchPortfolioFromSupabase(): Promise<{
 
 export async function saveProfileToSupabase(profile: Profile): Promise<void> {
   if (!supabase) throw new Error('Supabase não configurado.');
+  const extraSocialLinks = (profile.extraSocialLinks || [])
+    .slice(0, 3)
+    .map((u) => u.trim());
+
   if (
     !isSafeHttpOrRelativeUrl(profile.githubUrl) ||
-    !isSafeHttpOrRelativeUrl(profile.linkedinUrl)
+    !isSafeHttpOrRelativeUrl(profile.linkedinUrl) ||
+    extraSocialLinks.some((url) => url && !isSafeHttpOrRelativeUrl(url))
   ) {
     throw new Error('Informe URLs válidas começando com https://.');
   }
@@ -345,21 +362,46 @@ export async function saveProfileToSupabase(profile: Profile): Promise<void> {
     bio_en: (profile.bioEn || '').trim(),
   };
 
+  const footerPayload = {
+    extra_social_links: extraSocialLinks,
+    footer_copyright: (profile.footerCopyright || '').trim(),
+    footer_note: (profile.footerNote || '').trim(),
+    footer_note_en: (profile.footerNoteEn || '').trim(),
+    footer_show_legal: profile.footerShowLegal ?? true,
+  };
+
   const { error } = await supabase
     .from('site_profile')
-    .upsert({ ...basePayload, ...enPayload }, { onConflict: 'id' });
+    .upsert({ ...basePayload, ...enPayload, ...footerPayload }, { onConflict: 'id' });
 
   if (error) {
     if (isMissingColumnError(error)) {
-      const hasEn = Object.values(enPayload).some(Boolean);
-      if (!hasEn) {
-        const fallback = await supabase
+      const hasFooterCustom =
+        extraSocialLinks.some(Boolean) ||
+        Boolean(footerPayload.footer_copyright) ||
+        Boolean(footerPayload.footer_note) ||
+        Boolean(footerPayload.footer_note_en) ||
+        footerPayload.footer_show_legal === false;
+
+      if (!hasFooterCustom) {
+        const tryWithoutFooter = await supabase
           .from('site_profile')
-          .upsert(basePayload, { onConflict: 'id' });
-        if (!fallback.error) return;
+          .upsert({ ...basePayload, ...enPayload }, { onConflict: 'id' });
+        if (!tryWithoutFooter.error) return;
+
+        if (isMissingColumnError(tryWithoutFooter.error)) {
+          const hasEn = Object.values(enPayload).some(Boolean);
+          if (!hasEn) {
+            const fallback = await supabase
+              .from('site_profile')
+              .upsert(basePayload, { onConflict: 'id' });
+            if (!fallback.error) return;
+          }
+        }
       }
+
       throw new Error(
-        'Para salvar os campos em inglês do perfil, execute o SQL do Bloco 2 no Supabase.'
+        'Para salvar as redes extras e opções do rodapé no banco, execute o SQL de atualização no Supabase.'
       );
     }
     throw new Error(

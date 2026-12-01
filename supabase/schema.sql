@@ -47,6 +47,11 @@ create table if not exists public.site_profile (
   linkedin_url text not null default '',
   email text not null default '',
   whatsapp text not null default '',
+  extra_social_links text[] not null default '{}',
+  footer_copyright text not null default '',
+  footer_note text not null default '',
+  footer_note_en text not null default '',
+  footer_show_legal boolean not null default true,
   updated_at timestamptz not null default now()
 );
 
@@ -54,6 +59,11 @@ alter table public.site_profile add column if not exists whatsapp text not null 
 alter table public.site_profile add column if not exists title_en text not null default '';
 alter table public.site_profile add column if not exists subtitle_en text not null default '';
 alter table public.site_profile add column if not exists bio_en text not null default '';
+alter table public.site_profile add column if not exists extra_social_links text[] not null default '{}';
+alter table public.site_profile add column if not exists footer_copyright text not null default '';
+alter table public.site_profile add column if not exists footer_note text not null default '';
+alter table public.site_profile add column if not exists footer_note_en text not null default '';
+alter table public.site_profile add column if not exists footer_show_legal boolean not null default true;
 
 alter table public.site_profile enable row level security;
 
@@ -85,11 +95,16 @@ values (
   'Fullstack Developer focused on crafting scalable, modern, high-impact digital products. Specialized in React, TypeScript, Node.js, and modern cloud architecture.',
   'Belo Horizonte, Brasil',
   'https://github.com/lancarvalho',
-  'https://linkedin.com',
+  'https://www.linkedin.com/in/luizancarvalho/',
   'luizaugustobhz@gmail.com',
   ''
 )
 on conflict (id) do nothing;
+
+update public.site_profile
+set linkedin_url = 'https://www.linkedin.com/in/luizancarvalho/'
+where id = 'main'
+  and coalesce(trim(linkedin_url), '') in ('', 'https://linkedin.com', 'https://www.linkedin.com', 'https://linkedin.com/');
 
 -- 3. Tabela de Projetos do Portfólio (Estudos de Caso + Bilíngue PT/EN)
 create table if not exists public.projects (
