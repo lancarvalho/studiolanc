@@ -267,13 +267,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [resume]);
 
   const storagePublicUrl = getPublicResumeStorageUrl(resume.storagePath);
+  const useFriendlyPdfProxy = Boolean(import.meta.env.PROD && isSupabaseConfigured && storagePublicUrl);
+  const friendlyPdfBase = `/${resume.slug}.pdf`;
+  const friendlyPdfEmbedUrl = `${friendlyPdfBase}?v=${encodeURIComponent(resume.updatedAt)}`;
+  const friendlyPdfDownloadUrl = `${friendlyPdfBase}?download=1`;
 
   const resumeMedia: ResolvedResumeMedia = (() => {
     if (resume.sourceType === 'upload' && storagePublicUrl) {
       return {
-        embedUrl: storagePublicUrl,
-        directUrl: storagePublicUrl,
-        downloadUrl: storagePublicUrl,
+        embedUrl: useFriendlyPdfProxy ? friendlyPdfEmbedUrl : storagePublicUrl,
+        directUrl: useFriendlyPdfProxy ? friendlyPdfBase : storagePublicUrl,
+        downloadUrl: useFriendlyPdfProxy ? friendlyPdfDownloadUrl : storagePublicUrl,
         isGoogleDrive: false,
         isUsingAutoFallback: false,
         hasUploadedFile: true,
@@ -293,9 +297,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (storagePublicUrl && resume.sourceType !== 'auto') {
       return {
-        embedUrl: storagePublicUrl,
-        directUrl: storagePublicUrl,
-        downloadUrl: storagePublicUrl,
+        embedUrl: useFriendlyPdfProxy ? friendlyPdfEmbedUrl : storagePublicUrl,
+        directUrl: useFriendlyPdfProxy ? friendlyPdfBase : storagePublicUrl,
+        downloadUrl: useFriendlyPdfProxy ? friendlyPdfDownloadUrl : storagePublicUrl,
         isGoogleDrive: false,
         isUsingAutoFallback: false,
         hasUploadedFile: true,

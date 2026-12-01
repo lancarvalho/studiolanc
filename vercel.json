@@ -2,7 +2,15 @@
   "framework": "vite",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/curriculo.pdf",
+      "destination": "/api/curriculo"
+    },
+    {
+      "source": "/:slug.pdf",
+      "destination": "/api/curriculo?slug=:slug"
+    },
+    {
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]
