@@ -64,10 +64,13 @@ module.exports = async function handler(req, res) {
     const requestedSlug = String(reqUrl.searchParams.get('slug') || '')
       .trim()
       .toLowerCase();
+    const requestedLang = String(reqUrl.searchParams.get('lang') || '')
+      .trim()
+      .toLowerCase();
     const forceDownload = reqUrl.searchParams.get('download') === '1';
 
     const metaResponse = await fetch(
-      `${supabaseOrigin}/rest/v1/resume_settings?id=eq.main&select=slug,source_type,storage_path,file_name`,
+      `${supabaseOrigin}/rest/v1/resume_settings?id=eq.main&select=*`,
       {
         headers: {
           apikey: supabaseAnonKey,
@@ -95,13 +98,18 @@ module.exports = async function handler(req, res) {
       requestedSlug &&
       requestedSlug !== activeSlug &&
       requestedSlug !== 'curriculo' &&
-      requestedSlug !== 'cv'
+      requestedSlug !== 'cv' &&
+      requestedSlug !== 'resume'
     ) {
       sendText(res, 404, 'Documento não encontrado.');
       return;
     }
 
-    const storagePath = String(record.storage_path || '').trim();
+    const enPath = String(record.storage_path_en || '').trim();
+    const ptPath = String(record.storage_path || '').trim();
+    const useEnFile = requestedLang === 'en' && isValidStoragePath(enPath);
+    const storagePath = useEnFile ? enPath : ptPath;
+
     if (!isValidStoragePath(storagePath)) {
       sendText(res, 404, 'Nenhum arquivo PDF hospedado no momento.');
       return;
@@ -116,7 +124,9 @@ module.exports = async function handler(req, res) {
     }
 
     const pdfBuffer = Buffer.from(await pdfResponse.arrayBuffer());
-    const safeFileName = sanitizePdfFilename(record.file_name);
+    const safeFileName = sanitizePdfFilename(
+      useEnFile ? record.file_name_en || record.file_name : record.file_name
+    );
     const disposition = forceDownload ? 'attachment' : 'inline';
 
     res.statusCode = 200;

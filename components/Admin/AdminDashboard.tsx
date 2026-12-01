@@ -1,6 +1,13 @@
 import React from 'react';
 import { useApp } from '../../AppContext';
-import { FolderKanban, FileText, UserCog, Mail, ArrowUpRight } from 'lucide-react';
+import {
+  FolderKanban,
+  Briefcase,
+  FileText,
+  UserCog,
+  Mail,
+  ArrowUpRight,
+} from 'lucide-react';
 import { AdminTab } from './AdminPanel';
 
 interface AdminDashboardProps {
@@ -12,15 +19,25 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onNavigateTab,
   onOpenResume,
 }) => {
-  const { projects, resume, resumeMedia, profile, messages, unreadMessagesCount } = useApp();
+  const {
+    projects,
+    experiences,
+    resume,
+    resumeMedia,
+    profile,
+    messages,
+    unreadMessagesCount,
+  } = useApp();
 
   const categoryCount = new Set(projects.map((p) => p.category || 'Projeto Web')).size;
   const resumeSourceLabel =
     resume.sourceType === 'upload' && resumeMedia.hasUploadedFile
-      ? 'PDF no Supabase Storage'
+      ? resumeMedia.hasUploadedFileEn
+        ? 'PDFs PT + EN no Storage'
+        : 'PDF PT no Storage'
       : resume.sourceType === 'url' && resume.publicUrl.trim()
       ? 'Link público'
-      : 'PDF automático';
+      : 'PDF automático (PT / EN)';
 
   return (
     <div className="max-w-5xl space-y-8">
@@ -30,60 +47,72 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           Olá, {profile.name.split(' ')[0]}
         </h1>
         <p className="text-sm text-slate-400 mt-1">
-          Resumo real dos projetos publicados, mensagens de contato e currículo em PDF.
+          Resumo real dos projetos, linha do tempo, mensagens de contato e currículo bilíngue.
         </p>
       </div>
 
       {/* Real Grounded Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-[#0D121F] border border-white/[0.08] p-6 rounded-2xl">
-          <p className="text-xs text-slate-400 mb-3">Projetos & Estudos de Caso</p>
+          <p className="text-xs text-slate-400 mb-3">Projetos & Cases</p>
           <p className="font-display text-4xl font-bold text-white tabular-nums">
             {String(projects.length).padStart(2, '0')}
           </p>
           <p className="text-xs text-slate-500 mt-2">
-            Distribuídos em <span className="tabular-nums">{categoryCount}</span> categorias
+            Em <span className="tabular-nums">{categoryCount}</span> categorias
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('experiences')}
+          className="text-left bg-[#0D121F] border border-white/[0.08] hover:border-[#3B82F6]/50 p-6 rounded-2xl transition-colors"
+        >
+          <p className="text-xs text-slate-400 mb-3">Trajetória</p>
+          <p className="font-display text-4xl font-bold text-white tabular-nums">
+            {String(experiences.length).padStart(2, '0')}
+          </p>
+          <p className="text-xs text-slate-500 mt-2">
+            Experiências & Formação
+          </p>
+        </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('messages')}
           className="text-left bg-[#0D121F] border border-white/[0.08] hover:border-[#3B82F6]/50 p-6 rounded-2xl transition-colors"
         >
-          <p className="text-xs text-slate-400 mb-3">Caixa de Mensagens</p>
+          <p className="text-xs text-slate-400 mb-3">Mensagens</p>
           <p className="font-display text-4xl font-bold text-white tabular-nums">
             {String(unreadMessagesCount).padStart(2, '0')}
           </p>
           <p className="text-xs text-slate-500 mt-2">
-            Não lidas · <span className="tabular-nums">{messages.length}</span> recebidas no total
+            Não lidas · <span className="tabular-nums">{messages.length}</span> total
           </p>
         </button>
 
         <div className="bg-[#0D121F] border border-white/[0.08] p-6 rounded-2xl">
-          <p className="text-xs text-slate-400 mb-3">Currículo em PDF</p>
+          <p className="text-xs text-slate-400 mb-3">Currículo (PT / EN)</p>
           <p className="font-mono text-xl font-semibold text-[#3B82F6]">
             /{resume.slug}
           </p>
-          <p className="text-xs text-slate-500 mt-3">
-            Fonte ativa: {resumeSourceLabel}
-          </p>
+          <p className="text-xs text-slate-500 mt-3">{resumeSourceLabel}</p>
         </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         <button
           type="button"
-          onClick={() => onNavigateTab('messages')}
+          onClick={() => onNavigateTab('experiences')}
           className="text-left p-6 rounded-2xl bg-[#0D121F] border border-white/[0.08] hover:border-[#3B82F6]/50 transition-colors group"
         >
-          <Mail size={20} className="text-[#3B82F6] mb-4" />
+          <Briefcase size={20} className="text-[#3B82F6] mb-4" />
           <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
-            Mensagens
+            Trajetória & Formação
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Leia contatos enviados pelo formulário do site e responda por e-mail.
+            Atualize experiências, entregas e certificações em Português e Inglês.
           </p>
         </button>
 
@@ -97,7 +126,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Projetos & Cases
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Gerencie capas, estudos de caso em /projetos/nome e destaques do Hero.
+            Gerencie capas, estudos de caso (/projetos/nome) e textos em PT / EN.
           </p>
         </button>
 
@@ -108,10 +137,24 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         >
           <FileText size={20} className="text-[#3B82F6] mb-4" />
           <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
-            Currículo (PDF)
+            Currículo Bilíngue
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Atualize seu arquivo PDF e o link amigável /{resume.slug}.
+            Envie PDFs em Português e Inglês para o link limpo /{resume.slug}.
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('messages')}
+          className="text-left p-6 rounded-2xl bg-[#0D121F] border border-white/[0.08] hover:border-[#3B82F6]/50 transition-colors group"
+        >
+          <Mail size={20} className="text-[#3B82F6] mb-4" />
+          <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
+            Caixa de Mensagens
+          </h2>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Leia contatos enviados pelo site e responda diretamente por e-mail.
           </p>
         </button>
 
@@ -122,10 +165,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         >
           <UserCog size={20} className="text-[#3B82F6] mb-4" />
           <h2 className="font-display text-lg font-semibold text-white group-hover:text-[#3B82F6] transition-colors mb-1">
-            Perfil & WhatsApp
+            Perfil, Bio EN & WhatsApp
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Edite sua bio, redes sociais e configure seu número de WhatsApp.
+            Edite sua bio em PT/EN, redes sociais e configure seu WhatsApp.
           </p>
         </button>
       </div>
@@ -137,7 +180,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Visualizar página pública do currículo
           </h3>
           <p className="text-xs text-slate-400 mt-1">
-            Abre diretamente em <span className="font-mono text-slate-200">/{resume.slug}</span> com o leitor de PDF embutido.
+            Abre diretamente em <span className="font-mono text-slate-200">/{resume.slug}</span> com suporte automático a PT e EN.
           </p>
         </div>
         <button

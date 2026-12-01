@@ -2,6 +2,9 @@ import { supabase } from '../lib/supabase';
 import {
   ContactMessage,
   ContactMessageStatus,
+  Experience,
+  ExperienceType,
+  Language,
   Profile,
   Project,
   ResumeConfig,
@@ -43,8 +46,11 @@ interface ProfileRow {
   id: string;
   name: string;
   title: string;
+  title_en?: string | null;
   subtitle: string;
+  subtitle_en?: string | null;
   bio: string;
+  bio_en?: string | null;
   location: string | null;
   github_url: string;
   linkedin_url: string;
@@ -56,7 +62,9 @@ interface ProjectRow {
   id: string;
   name: string;
   description: string;
+  description_en?: string | null;
   category: string;
+  category_en?: string | null;
   stack: string[] | null;
   year: string;
   github_url: string;
@@ -65,24 +73,52 @@ interface ProjectRow {
   featured: boolean;
   sort_order: number;
   role?: string | null;
+  role_en?: string | null;
   challenge?: string | null;
+  challenge_en?: string | null;
   solution?: string | null;
+  solution_en?: string | null;
   architecture?: string | null;
+  architecture_en?: string | null;
   results?: string | null;
+  results_en?: string | null;
 }
 
 interface ResumeRow {
   id: string;
   title: string;
+  title_en?: string | null;
   subtitle: string;
+  subtitle_en?: string | null;
   slug: string;
   source_type: 'auto' | 'upload' | 'url';
   public_url: string;
+  public_url_en?: string | null;
   storage_path: string;
+  storage_path_en?: string | null;
   file_name: string;
+  file_name_en?: string | null;
   file_size: number | null;
+  file_size_en?: number | null;
   show_in_nav: boolean;
   updated_at: string;
+}
+
+interface ExperienceRow {
+  id: string;
+  type: ExperienceType;
+  role: string;
+  role_en?: string | null;
+  organization: string;
+  location?: string | null;
+  period: string;
+  period_en?: string | null;
+  description: string;
+  description_en?: string | null;
+  highlights: string[] | null;
+  highlights_en?: string[] | null;
+  is_current: boolean;
+  sort_order: number;
 }
 
 interface ContactMessageRow {
@@ -120,8 +156,11 @@ function mapProfileFromRow(row: ProfileRow): Profile {
   return {
     name: row.name,
     title: row.title,
+    titleEn: row.title_en || '',
     subtitle: row.subtitle,
+    subtitleEn: row.subtitle_en || '',
     bio: row.bio,
+    bioEn: row.bio_en || '',
     location: row.location || '',
     githubUrl: row.github_url,
     linkedinUrl: row.linkedin_url,
@@ -135,7 +174,9 @@ function mapProjectFromRow(row: ProjectRow): Project {
     id: row.id,
     name: row.name,
     description: row.description,
+    descriptionEn: row.description_en || '',
     category: row.category,
+    categoryEn: row.category_en || '',
     stack: row.stack || [],
     year: row.year,
     githubUrl: row.github_url,
@@ -143,25 +184,54 @@ function mapProjectFromRow(row: ProjectRow): Project {
     thumbnailUrl: row.thumbnail_url,
     featured: row.featured,
     role: row.role || '',
+    roleEn: row.role_en || '',
     challenge: row.challenge || '',
+    challengeEn: row.challenge_en || '',
     solution: row.solution || '',
+    solutionEn: row.solution_en || '',
     architecture: row.architecture || '',
+    architectureEn: row.architecture_en || '',
     results: row.results || '',
+    resultsEn: row.results_en || '',
   };
 }
 
 function mapResumeFromRow(row: ResumeRow): ResumeConfig {
   return {
     title: row.title,
+    titleEn: row.title_en || '',
     subtitle: row.subtitle,
+    subtitleEn: row.subtitle_en || '',
     slug: sanitizeFriendlySlug(row.slug),
     sourceType: row.source_type,
     publicUrl: row.public_url || '',
+    publicUrlEn: row.public_url_en || '',
     storagePath: row.storage_path || '',
+    storagePathEn: row.storage_path_en || '',
     fileName: row.file_name || 'Curriculo.pdf',
+    fileNameEn: row.file_name_en || 'Resume_EN.pdf',
     fileSize: row.file_size ?? undefined,
+    fileSizeEn: row.file_size_en ?? undefined,
     showInNav: row.show_in_nav,
     updatedAt: row.updated_at,
+  };
+}
+
+function mapExperienceFromRow(row: ExperienceRow): Experience {
+  return {
+    id: row.id,
+    type: row.type || 'work',
+    role: row.role,
+    roleEn: row.role_en || '',
+    organization: row.organization,
+    location: row.location || '',
+    period: row.period,
+    periodEn: row.period_en || '',
+    description: row.description,
+    descriptionEn: row.description_en || '',
+    highlights: row.highlights || [],
+    highlightsEn: row.highlights_en || [],
+    current: Boolean(row.is_current),
   };
 }
 
@@ -187,12 +257,13 @@ export async function fetchPortfolioFromSupabase(): Promise<{
   profile: Profile | null;
   projects: Project[] | null;
   resume: ResumeConfig | null;
+  experiences: Experience[] | null;
 }> {
   if (!supabase) {
-    return { profile: null, projects: null, resume: null };
+    return { profile: null, projects: null, resume: null, experiences: null };
   }
 
-  const [profileRes, projectsRes, resumeRes] = await Promise.all([
+  const [profileRes, projectsRes, resumeRes, experiencesRes] = await Promise.all([
     supabase.from('site_profile').select('*').eq('id', 'main').maybeSingle(),
     supabase
       .from('projects')
@@ -200,6 +271,11 @@ export async function fetchPortfolioFromSupabase(): Promise<{
       .order('sort_order', { ascending: true })
       .order('created_at', { ascending: false }),
     supabase.from('resume_settings').select('*').eq('id', 'main').maybeSingle(),
+    supabase
+      .from('experiences')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false }),
   ]);
 
   if (profileRes.error) {
@@ -211,6 +287,9 @@ export async function fetchPortfolioFromSupabase(): Promise<{
   if (resumeRes.error) {
     console.error('Erro ao buscar currículo no Supabase:', resumeRes.error.message);
   }
+  if (experiencesRes.error && experiencesRes.error.code !== '42P01') {
+    console.error('Erro ao buscar trajetória no Supabase:', experiencesRes.error.message);
+  }
 
   return {
     profile: profileRes.data ? mapProfileFromRow(profileRes.data as ProfileRow) : null,
@@ -218,12 +297,18 @@ export async function fetchPortfolioFromSupabase(): Promise<{
       ? (projectsRes.data as ProjectRow[]).map(mapProjectFromRow)
       : null,
     resume: resumeRes.data ? mapResumeFromRow(resumeRes.data as ResumeRow) : null,
+    experiences: experiencesRes.data
+      ? (experiencesRes.data as ExperienceRow[]).map(mapExperienceFromRow)
+      : null,
   };
 }
 
 export async function saveProfileToSupabase(profile: Profile): Promise<void> {
   if (!supabase) throw new Error('Supabase não configurado.');
-  if (!isSafeHttpOrRelativeUrl(profile.githubUrl) || !isSafeHttpOrRelativeUrl(profile.linkedinUrl)) {
+  if (
+    !isSafeHttpOrRelativeUrl(profile.githubUrl) ||
+    !isSafeHttpOrRelativeUrl(profile.linkedinUrl)
+  ) {
     throw new Error('Informe URLs válidas começando com https://.');
   }
 
@@ -237,27 +322,36 @@ export async function saveProfileToSupabase(profile: Profile): Promise<void> {
     github_url: profile.githubUrl.trim(),
     linkedin_url: profile.linkedinUrl.trim(),
     email: profile.email.trim(),
+    whatsapp: (profile.whatsapp || '').trim(),
     updated_at: new Date().toISOString(),
   };
 
-  const whatsappClean = (profile.whatsapp || '').trim();
+  const enPayload = {
+    title_en: (profile.titleEn || '').trim(),
+    subtitle_en: (profile.subtitleEn || '').trim(),
+    bio_en: (profile.bioEn || '').trim(),
+  };
+
   const { error } = await supabase
     .from('site_profile')
-    .upsert({ ...basePayload, whatsapp: whatsappClean }, { onConflict: 'id' });
+    .upsert({ ...basePayload, ...enPayload }, { onConflict: 'id' });
 
   if (error) {
     if (isMissingColumnError(error)) {
-      if (!whatsappClean) {
+      const hasEn = Object.values(enPayload).some(Boolean);
+      if (!hasEn) {
         const fallback = await supabase
           .from('site_profile')
           .upsert(basePayload, { onConflict: 'id' });
         if (!fallback.error) return;
       }
       throw new Error(
-        'Para salvar o WhatsApp, execute a atualização SQL da tabela site_profile no Supabase.'
+        'Para salvar os campos em inglês do perfil, execute o SQL do Bloco 2 no Supabase.'
       );
     }
-    throw new Error('Não foi possível salvar o perfil. Verifique suas permissões de administrador.');
+    throw new Error(
+      'Não foi possível salvar o perfil. Verifique suas permissões de administrador.'
+    );
   }
 }
 
@@ -283,33 +377,39 @@ export async function upsertProjectToSupabase(project: Project, sortOrder = 0): 
     thumbnail_url: project.thumbnailUrl.trim(),
     featured: Boolean(project.featured),
     sort_order: sortOrder,
-    updated_at: new Date().toISOString(),
-  };
-
-  const caseStudyPayload = {
     role: (project.role || '').trim(),
     challenge: (project.challenge || '').trim(),
     solution: (project.solution || '').trim(),
     architecture: (project.architecture || '').trim(),
     results: (project.results || '').trim(),
+    updated_at: new Date().toISOString(),
   };
 
-  const hasCustomCaseStudy = Object.values(caseStudyPayload).some(Boolean);
+  const enPayload = {
+    description_en: (project.descriptionEn || '').trim(),
+    category_en: (project.categoryEn || '').trim(),
+    role_en: (project.roleEn || '').trim(),
+    challenge_en: (project.challengeEn || '').trim(),
+    solution_en: (project.solutionEn || '').trim(),
+    architecture_en: (project.architectureEn || '').trim(),
+    results_en: (project.resultsEn || '').trim(),
+  };
 
   const { error } = await supabase
     .from('projects')
-    .upsert({ ...basePayload, ...caseStudyPayload }, { onConflict: 'id' });
+    .upsert({ ...basePayload, ...enPayload }, { onConflict: 'id' });
 
   if (error) {
     if (isMissingColumnError(error)) {
-      if (!hasCustomCaseStudy) {
+      const hasEn = Object.values(enPayload).some(Boolean);
+      if (!hasEn) {
         const fallback = await supabase
           .from('projects')
           .upsert(basePayload, { onConflict: 'id' });
         if (!fallback.error) return;
       }
       throw new Error(
-        'Para salvar os campos de Estudo de Caso, execute a atualização SQL da tabela projects no Supabase.'
+        'Para salvar os textos em inglês do projeto, execute o SQL do Bloco 2 no Supabase.'
       );
     }
     throw new Error('Não foi possível salvar o projeto no banco de dados.');
@@ -324,37 +424,110 @@ export async function deleteProjectFromSupabase(id: string): Promise<void> {
   }
 }
 
-export async function saveResumeToSupabase(resume: ResumeConfig): Promise<void> {
+export async function upsertExperienceToSupabase(
+  experience: Experience,
+  sortOrder = 0
+): Promise<void> {
   if (!supabase) throw new Error('Supabase não configurado.');
-  if (resume.publicUrl && !isSafeHttpOrRelativeUrl(resume.publicUrl)) {
-    throw new Error('A URL pública do PDF deve começar com https:// ou /.');
-  }
 
-  const { error } = await supabase.from('resume_settings').upsert(
+  const { error } = await supabase.from('experiences').upsert(
     {
-      id: 'main',
-      title: resume.title.trim(),
-      subtitle: resume.subtitle.trim(),
-      slug: sanitizeFriendlySlug(resume.slug),
-      source_type: resume.sourceType,
-      public_url: (resume.publicUrl || '').trim(),
-      storage_path: (resume.storagePath || '').trim(),
-      file_name: (resume.fileName || 'Curriculo.pdf').trim(),
-      file_size: resume.fileSize ?? null,
-      show_in_nav: resume.showInNav,
+      id: experience.id,
+      type: experience.type,
+      role: experience.role.trim(),
+      role_en: (experience.roleEn || '').trim(),
+      organization: experience.organization.trim(),
+      location: (experience.location || '').trim(),
+      period: experience.period.trim(),
+      period_en: (experience.periodEn || '').trim(),
+      description: experience.description.trim(),
+      description_en: (experience.descriptionEn || '').trim(),
+      highlights: experience.highlights || [],
+      highlights_en: experience.highlightsEn || [],
+      is_current: Boolean(experience.current),
+      sort_order: sortOrder,
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'id' }
   );
 
   if (error) {
+    if (error.code === '42P01' || /experiences/i.test(error.message)) {
+      throw new Error(
+        'A tabela experiences ainda não foi criada. Execute o SQL do Bloco 2 no Supabase.'
+      );
+    }
+    throw new Error('Não foi possível salvar o item da trajetória.');
+  }
+}
+
+export async function deleteExperienceFromSupabase(id: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  const { error } = await supabase.from('experiences').delete().eq('id', id);
+  if (error) {
+    throw new Error('Não foi possível excluir o item da trajetória.');
+  }
+}
+
+export async function saveResumeToSupabase(resume: ResumeConfig): Promise<void> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  if (
+    (resume.publicUrl && !isSafeHttpOrRelativeUrl(resume.publicUrl)) ||
+    (resume.publicUrlEn && !isSafeHttpOrRelativeUrl(resume.publicUrlEn))
+  ) {
+    throw new Error('A URL pública do PDF deve começar com https:// ou /.');
+  }
+
+  const basePayload = {
+    id: 'main',
+    title: resume.title.trim(),
+    subtitle: resume.subtitle.trim(),
+    slug: sanitizeFriendlySlug(resume.slug),
+    source_type: resume.sourceType,
+    public_url: (resume.publicUrl || '').trim(),
+    storage_path: (resume.storagePath || '').trim(),
+    file_name: (resume.fileName || 'Curriculo.pdf').trim(),
+    file_size: resume.fileSize ?? null,
+    show_in_nav: resume.showInNav,
+    updated_at: new Date().toISOString(),
+  };
+
+  const enPayload = {
+    title_en: (resume.titleEn || '').trim(),
+    subtitle_en: (resume.subtitleEn || '').trim(),
+    public_url_en: (resume.publicUrlEn || '').trim(),
+    storage_path_en: (resume.storagePathEn || '').trim(),
+    file_name_en: (resume.fileNameEn || 'Resume_EN.pdf').trim(),
+    file_size_en: resume.fileSizeEn ?? null,
+  };
+
+  const { error } = await supabase
+    .from('resume_settings')
+    .upsert({ ...basePayload, ...enPayload }, { onConflict: 'id' });
+
+  if (error) {
+    if (isMissingColumnError(error)) {
+      const hasEnPdf = Boolean(
+        enPayload.public_url_en || enPayload.storage_path_en
+      );
+      if (!hasEnPdf) {
+        const fallback = await supabase
+          .from('resume_settings')
+          .upsert(basePayload, { onConflict: 'id' });
+        if (!fallback.error) return;
+      }
+      throw new Error(
+        'Para salvar o currículo em inglês, execute o SQL do Bloco 2 no Supabase.'
+      );
+    }
     throw new Error('Não foi possível salvar as configurações do currículo.');
   }
 }
 
 export async function uploadResumePdfToSupabaseStorage(
   file: File,
-  previousStoragePath?: string
+  previousStoragePath?: string,
+  lang: Language = 'pt'
 ): Promise<{ storagePath: string; publicUrl: string }> {
   if (!supabase) throw new Error('Supabase não configurado.');
 
@@ -374,7 +547,8 @@ export async function uploadResumePdfToSupabaseStorage(
       .replace(/-+/g, '-')
       .slice(0, 60) || 'curriculo';
 
-  const storagePath = `curriculo/${safeBaseName}-${Date.now()}.pdf`;
+  const prefix = lang === 'en' ? 'en-' : '';
+  const storagePath = `curriculo/${prefix}${safeBaseName}-${Date.now()}.pdf`;
 
   const { error: uploadError } = await supabase.storage
     .from(RESUMES_BUCKET)
@@ -489,7 +663,9 @@ export async function submitContactMessageToSupabase(input: {
         'A tabela de mensagens ainda não foi criada no Supabase. Use o e-mail direto enquanto finaliza o SQL.'
       );
     }
-    throw new Error('Não foi possível enviar sua mensagem agora. Tente novamente ou use o e-mail direto.');
+    throw new Error(
+      'Não foi possível enviar sua mensagem agora. Tente novamente ou use o e-mail direto.'
+    );
   }
 }
 

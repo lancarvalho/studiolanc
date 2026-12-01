@@ -1,16 +1,40 @@
-import { Profile, Project } from '../types';
+import { Experience, Language, Profile, Project } from '../types';
+import {
+  getLocalizedExperience,
+  getLocalizedProfile,
+  getLocalizedProject,
+} from './i18n';
 
 function escapePdfText(text: string): string {
-  // Convert basic accented Portuguese characters to WinAnsi-safe ASCII/octal or clean equivalents for standard Helvetica Type1
   const winAnsiMap: Record<string, string> = {
-    'á': '\\341', 'à': '\\340', 'â': '\\342', 'ã': '\\343',
-    'Á': '\\301', 'À': '\\300', 'Â': '\\302', 'Ã': '\\303',
-    'é': '\\351', 'ê': '\\352', 'É': '\\311', 'Ê': '\\312',
-    'í': '\\355', 'Í': '\\315',
-    'ó': '\\363', 'ô': '\\364', 'õ': '\\365', 'Ó': '\\323', 'Ô': '\\324', 'Õ': '\\325',
-    'ú': '\\372', 'Ú': '\\332',
-    'ç': '\\347', 'Ç': '\\307',
-    '—': '-', '–': '-', '•': '-', '·': '-',
+    á: '\\341',
+    à: '\\340',
+    â: '\\342',
+    ã: '\\343',
+    Á: '\\301',
+    À: '\\300',
+    Â: '\\302',
+    Ã: '\\303',
+    é: '\\351',
+    ê: '\\352',
+    É: '\\311',
+    Ê: '\\312',
+    í: '\\355',
+    Í: '\\315',
+    ó: '\\363',
+    ô: '\\364',
+    õ: '\\365',
+    Ó: '\\323',
+    Ô: '\\324',
+    Õ: '\\325',
+    ú: '\\372',
+    Ú: '\\332',
+    ç: '\\347',
+    Ç: '\\307',
+    '—': '-',
+    '–': '-',
+    '•': '-',
+    '·': '-',
   };
 
   let out = '';
@@ -45,12 +69,22 @@ function wrapLines(text: string, maxChars: number): string[] {
 }
 
 /**
- * Generates a real, standards-compliant PDF 1.4 Blob from the portfolio profile and projects.
- * Used as an immediate, functional embedded PDF preview until a custom PDF is uploaded or linked in Admin.
+ * Generates a real, standards-compliant PDF 1.4 Blob from the portfolio profile,
+ * experiences, and projects in the active language (PT or EN).
  */
-export function buildDefaultResumePdfBlob(profile: Profile, projects: Project[]): Blob {
+export function buildDefaultResumePdfBlob(
+  rawProfile: Profile,
+  rawProjects: Project[],
+  rawExperiences: Experience[] = [],
+  language: Language = 'pt'
+): Blob {
+  const profile = getLocalizedProfile(rawProfile, language);
+  const projects = rawProjects.map((p) => getLocalizedProject(p, language));
+  const experiences = rawExperiences.map((e) => getLocalizedExperience(e, language));
+  const isEn = language === 'en';
+
   const commands: string[] = [];
-  let y = 780;
+  let y = 784;
 
   const drawText = (
     text: string,
@@ -65,81 +99,136 @@ export function buildDefaultResumePdfBlob(profile: Profile, projects: Project[])
     );
   };
 
-  const drawLine = (x1: number, y1: number, x2: number, y2: number, rgb: [number, number, number] = [0.85, 0.88, 0.92]) => {
+  const drawLine = (
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    rgb: [number, number, number] = [0.85, 0.88, 0.92]
+  ) => {
     commands.push(`${rgb[0]} ${rgb[1]} ${rgb[2]} RG 0.8 w ${x1} ${y1} m ${x2} ${y2} l S`);
   };
 
   // Top accent bar
-  commands.push(`0.231 0.510 0.965 rg 50 808 495 4 re f`);
+  commands.push(`0.231 0.510 0.965 rg 50 810 495 4 re f`);
 
   // Header
-  drawText(profile.name, 50, y, 24, 'F2', [0.05, 0.08, 0.16]);
-  y -= 22;
-  drawText(profile.subtitle, 50, y, 12, 'F2', [0.23, 0.51, 0.96]);
-  y -= 18;
+  drawText(profile.name, 50, y, 22, 'F2', [0.05, 0.08, 0.16]);
+  y -= 20;
+  drawText(profile.subtitle, 50, y, 11.5, 'F2', [0.23, 0.51, 0.96]);
+  y -= 16;
   const contactLine = [
     profile.email,
-    profile.location || 'Brasil',
+    profile.location || (isEn ? 'Brazil' : 'Brasil'),
     profile.githubUrl.replace(/^https?:\/\//, ''),
   ].join('   |   ');
-  drawText(contactLine, 50, y, 9.5, 'F1', [0.38, 0.44, 0.54]);
+  drawText(contactLine, 50, y, 9, 'F1', [0.38, 0.44, 0.54]);
 
-  y -= 16;
+  y -= 14;
   drawLine(50, y, 545, y);
 
   // Summary
-  y -= 26;
-  drawText('RESUMO PROFISSIONAL', 50, y, 10, 'F2', [0.23, 0.51, 0.96]);
-  y -= 16;
-  for (const line of wrapLines(profile.bio, 86)) {
-    drawText(line, 50, y, 10.5, 'F1', [0.15, 0.2, 0.28]);
-    y -= 15;
+  y -= 22;
+  drawText(isEn ? 'PROFESSIONAL SUMMARY' : 'RESUMO PROFISSIONAL', 50, y, 9.5, 'F2', [0.23, 0.51, 0.96]);
+  y -= 15;
+  for (const line of wrapLines(profile.bio, 88)) {
+    drawText(line, 50, y, 10, 'F1', [0.15, 0.2, 0.28]);
+    y -= 14;
+  }
+
+  // Experience & Education
+  if (experiences.length > 0) {
+    y -= 10;
+    drawLine(50, y, 545, y);
+    y -= 20;
+    drawText(
+      isEn ? 'EXPERIENCE & EDUCATION' : 'EXPERIÊNCIA & FORMAÇÃO',
+      50,
+      y,
+      9.5,
+      'F2',
+      [0.23, 0.51, 0.96]
+    );
+    y -= 16;
+
+    for (const exp of experiences.slice(0, 3)) {
+      if (y < 220) break;
+      drawText(`${exp.role}  -  ${exp.organization}`, 50, y, 10.5, 'F2', [0.07, 0.1, 0.18]);
+      drawText(exp.period, 430, y, 8.8, 'F1', [0.23, 0.51, 0.96]);
+      y -= 13;
+      for (const line of wrapLines(exp.description, 90).slice(0, 2)) {
+        drawText(line, 50, y, 9.2, 'F1', [0.3, 0.36, 0.46]);
+        y -= 12.5;
+      }
+      y -= 5;
+    }
   }
 
   // Core Competencies
-  y -= 14;
+  y -= 8;
   drawLine(50, y, 545, y);
-  y -= 24;
-  drawText('ESPECIALIDADES & TECNOLOGIAS', 50, y, 10, 'F2', [0.23, 0.51, 0.96]);
-  y -= 16;
-  const skills = [
-    'Front-end: React, TypeScript, Next.js, Vite, Tailwind CSS, Design Systems, Acessibilidade',
-    'Back-end: Node.js, APIs REST, Arquitetura Escalável, Autenticação, Integrações',
-    'Produto & Entrega: UI/UX, Performance Web, SEO / Open Graph, Deploy Contínuo (Vercel)',
-  ];
+  y -= 20;
+  drawText(
+    isEn ? 'CORE TECHNOLOGIES' : 'ESPECIALIDADES & TECNOLOGIAS',
+    50,
+    y,
+    9.5,
+    'F2',
+    [0.23, 0.51, 0.96]
+  );
+  y -= 15;
+  const skills = isEn
+    ? [
+        'Front-end: React, TypeScript, Next.js, Vite, Tailwind CSS, Design Systems, Accessibility',
+        'Back-end: Node.js, PostgreSQL, Supabase, REST APIs, Row Level Security (RLS)',
+        'Delivery: UI/UX, Technical SEO, Core Web Vitals, Continuous Cloud Deployment (Vercel)',
+      ]
+    : [
+        'Front-end: React, TypeScript, Next.js, Vite, Tailwind CSS, Design Systems, Acessibilidade',
+        'Back-end: Node.js, PostgreSQL, Supabase, APIs REST, Row Level Security (RLS)',
+        'Produto & Entrega: UI/UX, SEO Técnico, Performance Web, Deploy Contínuo (Vercel)',
+      ];
   for (const skill of skills) {
-    drawText(`- ${skill}`, 50, y, 10, 'F1', [0.15, 0.2, 0.28]);
-    y -= 15;
+    drawText(`- ${skill}`, 50, y, 9.5, 'F1', [0.15, 0.2, 0.28]);
+    y -= 13.5;
   }
 
   // Projects
-  y -= 14;
+  y -= 10;
   drawLine(50, y, 545, y);
-  y -= 24;
-  drawText('PROJETOS EM DESTAQUE', 50, y, 10, 'F2', [0.23, 0.51, 0.96]);
-  y -= 18;
+  y -= 20;
+  drawText(
+    isEn ? 'SELECTED PROJECTS' : 'PROJETOS EM DESTAQUE',
+    50,
+    y,
+    9.5,
+    'F2',
+    [0.23, 0.51, 0.96]
+  );
+  y -= 16;
 
-  const visibleProjects = projects.slice(0, 7);
-  for (const project of visibleProjects) {
-    if (y < 95) break;
+  for (const project of projects.slice(0, 5)) {
+    if (y < 85) break;
     const heading = project.year ? `${project.name}  (${project.year})` : project.name;
-    drawText(heading, 50, y, 11, 'F2', [0.07, 0.1, 0.18]);
-    drawText(project.deployUrl.replace(/^https?:\/\//, ''), 365, y, 9, 'F1', [0.23, 0.51, 0.96]);
-    y -= 14;
-    for (const line of wrapLines(project.description, 88)) {
-      drawText(line, 50, y, 9.5, 'F1', [0.3, 0.36, 0.46]);
-      y -= 13;
+    drawText(heading, 50, y, 10.5, 'F2', [0.07, 0.1, 0.18]);
+    drawText(project.deployUrl.replace(/^https?:\/\//, ''), 365, y, 8.8, 'F1', [0.23, 0.51, 0.96]);
+    y -= 13;
+    for (const line of wrapLines(project.description, 90).slice(0, 2)) {
+      drawText(line, 50, y, 9.2, 'F1', [0.3, 0.36, 0.46]);
+      y -= 12.5;
     }
-    y -= 7;
+    y -= 5;
   }
 
   // Footer note
-  drawLine(50, 56, 545, 56);
+  drawLine(50, 54, 545, 54);
   drawText(
-    'Lanc Studio  |  studiolanc.vercel.app/curriculo  |  Substitua este PDF pelo seu arquivo oficial no Painel Admin',
+    isEn
+      ? 'Lanc Studio  |  studiolanc.vercel.app/curriculo  |  Replace this auto-generated PDF in the Admin Panel'
+      : 'Lanc Studio  |  studiolanc.vercel.app/curriculo  |  Substitua este PDF pelo seu arquivo oficial no Painel Admin',
     50,
-    40,
-    8.5,
+    38,
+    8.2,
     'F1',
     [0.45, 0.52, 0.62]
   );

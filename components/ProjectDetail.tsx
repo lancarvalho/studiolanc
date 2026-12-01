@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../AppContext';
 import ProjectCoverFallback from './ProjectCoverFallback';
+import { UI_COPY, getLocalizedProject } from '../utils/i18n';
 
 interface ProjectDetailProps {
   projectId: string;
@@ -24,10 +25,13 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
   onSelectProject,
   onContactClick,
 }) => {
-  const { projects } = useApp();
+  const { projects: rawProjects, language } = useApp();
+  const copy = UI_COPY[language].projectDetail;
+  const navCopy = UI_COPY[language].nav;
   const [imageError, setImageError] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const projects = rawProjects.map((p) => getLocalizedProject(p, language));
   const currentIndex = projects.findIndex(
     (p) => p.id.toLowerCase() === projectId.toLowerCase()
   );
@@ -44,18 +48,16 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
         <div className="max-w-3xl mx-auto rounded-2xl bg-[#0D121F] border border-white/[0.08] p-10 text-center">
           <p className="text-xs font-mono text-slate-400 mb-2">/projetos/{projectId}</p>
           <h1 className="font-display text-3xl font-bold text-white mb-3">
-            Estudo de caso não encontrado
+            {copy.notFoundTitle}
           </h1>
-          <p className="text-sm text-slate-400 mb-8">
-            Este projeto pode ter sido renomeado ou removido do catálogo.
-          </p>
+          <p className="text-sm text-slate-400 mb-8">{copy.notFoundDesc}</p>
           <button
             type="button"
             onClick={onBack}
             className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#3B82F6] hover:bg-[#2563EB] rounded-xl transition-colors"
           >
             <ArrowLeft size={16} />
-            Voltar ao Portfólio
+            {navCopy.backToPortfolio}
           </button>
         </div>
       </section>
@@ -87,31 +89,25 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
   const sections = [
     {
       index: '01.',
-      title: 'O Desafio',
-      body:
-        project.challenge ||
-        'Estruturar uma experiência web rápida, clara e confiável, traduzindo requisitos reais de produto em uma interface limpa e acessível.',
+      title: copy.sectionChallenge,
+      body: project.challenge || copy.fallbackChallenge,
     },
     {
       index: '02.',
-      title: 'Decisões Técnicas & Solução',
-      body:
-        project.solution ||
-        project.description,
+      title: copy.sectionSolution,
+      body: project.solution || project.description,
     },
     {
       index: '03.',
-      title: 'Arquitetura & Stack',
+      title: copy.sectionArchitecture,
       body:
         project.architecture ||
-        `Desenvolvido com ${(project.stack || ['React', 'TypeScript']).join(', ')}, priorizando componentização modular, tipagem previsível e carregamento otimizado.`,
+        `${copy.fallbackArchitecturePrefix} ${(project.stack || ['React', 'TypeScript']).join(', ')}, ${copy.fallbackArchitectureSuffix}`,
     },
     {
       index: '04.',
-      title: 'Resultados & Impacto',
-      body:
-        project.results ||
-        'Aplicação publicada com navegação fluida em desktop e mobile, código organizado e base preparada para evolução contínua.',
+      title: copy.sectionResults,
+      body: project.results || copy.fallbackResults,
     },
   ];
 
@@ -126,7 +122,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-white transition-colors"
           >
             <ArrowLeft size={16} />
-            Voltar aos projetos
+            {copy.backToProjects}
           </button>
           <span className="text-xs font-mono text-slate-500">
             /projetos/{project.id}
@@ -138,7 +134,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
           <div className="lg:col-span-8">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-400 mb-3">
               <span className="text-slate-200 font-medium">
-                {project.category || 'Projeto Web'}
+                {project.category || UI_COPY[language].projects.defaultCategory}
               </span>
               {project.year && (
                 <>
@@ -174,7 +170,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
               ) : (
                 <Copy size={15} />
               )}
-              {copiedLink ? 'Link copiado' : 'Copiar link'}
+              {copiedLink ? copy.linkCopied : copy.copyLink}
             </button>
 
             {project.githubUrl && (
@@ -185,7 +181,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
                 className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-200 bg-[#0D121F] hover:bg-[#141C2E] border border-white/10 rounded-xl transition-colors whitespace-nowrap shrink-0"
               >
                 <Github size={15} />
-                Código
+                {copy.code}
               </a>
             )}
 
@@ -196,7 +192,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#3B82F6] hover:bg-[#2563EB] rounded-xl transition-colors whitespace-nowrap shrink-0"
               >
-                Abrir Aplicação
+                {copy.openApp}
                 <ArrowUpRight size={15} />
               </a>
             )}
@@ -208,7 +204,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
           {project.thumbnailUrl && !imageError ? (
             <img
               src={project.thumbnailUrl}
-              alt={`Interface do projeto ${project.name}`}
+              alt={project.name}
               referrerPolicy="no-referrer"
               onError={() => setImageError(true)}
               className="w-full h-full object-cover"
@@ -221,20 +217,20 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
         {/* Metadata Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 py-7 border-y border-white/[0.08] mb-14">
           <div>
-            <p className="text-xs text-slate-500 mb-1">Papel</p>
+            <p className="text-xs text-slate-500 mb-1">{copy.roleLabel}</p>
             <p className="text-sm font-medium text-slate-100">
-              {project.role || 'Desenvolvimento Fullstack'}
+              {project.role || copy.defaultRole}
             </p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 mb-1">Categoria · Ano</p>
+            <p className="text-xs text-slate-500 mb-1">{copy.categoryYearLabel}</p>
             <p className="text-sm font-medium text-slate-100">
-              {project.category || 'Plataformas'} ·{' '}
+              {project.category || UI_COPY[language].projects.defaultCategory} ·{' '}
               <span className="tabular-nums">{project.year || '2025'}</span>
             </p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 mb-1">Stack Principal</p>
+            <p className="text-xs text-slate-500 mb-1">{copy.stackLabel}</p>
             <p className="text-xs font-mono text-slate-200 leading-relaxed">
               {(project.stack && project.stack.length > 0
                 ? project.stack
@@ -243,9 +239,9 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
             </p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 mb-1">Endereço</p>
+            <p className="text-xs text-slate-500 mb-1">{copy.addressLabel}</p>
             <p className="text-xs font-mono text-[#3B82F6] truncate">
-              {cleanDomain || 'Projeto privado'}
+              {cleanDomain || copy.privateProject}
             </p>
           </div>
         </div>
@@ -272,11 +268,9 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
         <div className="rounded-2xl bg-[#0D121F] border border-white/[0.08] p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-14">
           <div className="max-w-xl">
             <h2 className="font-display text-2xl font-bold text-white mb-1.5">
-              Precisa de uma solução parecida com {project.name}?
+              {copy.ctaTitlePrefix} {project.name}?
             </h2>
-            <p className="text-sm text-slate-400">
-              Conte o contexto do seu produto ou desafio técnico para desenharmos juntos a melhor arquitetura.
-            </p>
+            <p className="text-sm text-slate-400">{copy.ctaDesc}</p>
           </div>
           <button
             type="button"
@@ -284,14 +278,14 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
             className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#3B82F6] hover:bg-[#2563EB] rounded-xl transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
           >
             <MessageSquare size={16} />
-            Iniciar conversa
+            {copy.startConversation}
           </button>
         </div>
 
         {/* Previous / Next Case Study Navigation */}
         {(prevProject || nextProject) && (
           <nav
-            aria-label="Navegação entre estudos de caso"
+            aria-label="Case study navigation"
             className="pt-8 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 gap-4"
           >
             {prevProject ? (
@@ -302,7 +296,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
               >
                 <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 mb-1">
                   <ArrowLeft size={13} />
-                  Projeto anterior
+                  {copy.prevProject}
                 </span>
                 <p className="font-display text-lg font-bold text-white group-hover:text-[#3B82F6] transition-colors">
                   {prevProject.name}
@@ -319,7 +313,7 @@ const ProjectDetail: React.FC<ProjectDetailProps> = ({
                 className="text-left sm:text-right p-5 rounded-2xl bg-[#0D121F] border border-white/[0.08] hover:border-[#3B82F6]/50 transition-colors group"
               >
                 <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 mb-1 sm:justify-end">
-                  Próximo projeto
+                  {copy.nextProject}
                   <ArrowRight size={13} />
                 </span>
                 <p className="font-display text-lg font-bold text-white group-hover:text-[#3B82F6] transition-colors">

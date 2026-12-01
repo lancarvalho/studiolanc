@@ -13,7 +13,7 @@ import {
   Download,
 } from 'lucide-react';
 import { useApp } from '../../AppContext';
-import { ResumeSourceType } from '../../types';
+import { Language, ResumeSourceType } from '../../types';
 import {
   formatFileSize,
   resolveExternalPdfLinks,
@@ -36,26 +36,33 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
   } = useApp();
 
   const [title, setTitle] = useState(resume.title);
+  const [titleEn, setTitleEn] = useState(resume.titleEn || '');
   const [subtitle, setSubtitle] = useState(resume.subtitle);
+  const [subtitleEn, setSubtitleEn] = useState(resume.subtitleEn || '');
   const [slugInput, setSlugInput] = useState(resume.slug);
   const [publicUrlInput, setPublicUrlInput] = useState(resume.publicUrl);
+  const [publicUrlEnInput, setPublicUrlEnInput] = useState(resume.publicUrlEn || '');
   const [showInNav, setShowInNav] = useState(resume.showInNav);
   const [activeMode, setActiveMode] = useState<ResumeSourceType>(resume.sourceType);
 
-  const [isDragging, setIsDragging] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [isDraggingPt, setIsDraggingPt] = useState(false);
+  const [isUploadingLang, setIsUploadingLang] = useState<Language | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [savedFeedback, setSavedFeedback] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputPtRef = useRef<HTMLInputElement>(null);
+  const fileInputEnRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setTitle(resume.title);
+    setTitleEn(resume.titleEn || '');
     setSubtitle(resume.subtitle);
+    setSubtitleEn(resume.subtitleEn || '');
     setSlugInput(resume.slug);
     setPublicUrlInput(resume.publicUrl);
+    setPublicUrlEnInput(resume.publicUrlEn || '');
     setShowInNav(resume.showInNav);
     setActiveMode(resume.sourceType);
   }, [resume]);
@@ -70,8 +77,17 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
     if (activeMode === 'url') {
       const resolved = resolveExternalPdfLinks(publicUrlInput);
       if (!publicUrlInput.trim() || !resolved.embedUrl) {
-        setErrorMsg('Informe uma URL válida começando com https:// ou um caminho local como /curriculo.pdf.');
+        setErrorMsg(
+          'Informe uma URL válida começando com https:// ou um caminho local como /curriculo.pdf.'
+        );
         return;
+      }
+      if (publicUrlEnInput.trim()) {
+        const resolvedEn = resolveExternalPdfLinks(publicUrlEnInput);
+        if (!resolvedEn.embedUrl) {
+          setErrorMsg('A URL em inglês deve começar com https:// ou /.');
+          return;
+        }
       }
     }
 
@@ -82,10 +98,13 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
       setIsSaving(true);
       await updateResume({
         title: title.trim() || 'Currículo',
+        titleEn: titleEn.trim(),
         subtitle: subtitle.trim() || 'Documento profissional',
+        subtitleEn: subtitleEn.trim(),
         slug: sanitized,
         sourceType: activeMode,
         publicUrl: publicUrlInput.trim(),
+        publicUrlEn: publicUrlEnInput.trim(),
         showInNav,
       });
 
@@ -102,7 +121,7 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
     }
   };
 
-  const processPdfFile = async (file: File) => {
+  const processPdfFile = async (file: File, lang: Language) => {
     setErrorMsg('');
     const isPdf =
       file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
@@ -116,8 +135,8 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
     }
 
     try {
-      setIsUploading(true);
-      await uploadResumePdf(file);
+      setIsUploadingLang(lang);
+      await uploadResumePdf(file, lang);
       setActiveMode('upload');
       setSavedFeedback(true);
       setTimeout(() => setSavedFeedback(false), 2600);
@@ -128,24 +147,24 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
           : 'Não foi possível enviar o PDF para o Supabase Storage.'
       );
     } finally {
-      setIsUploading(false);
+      setIsUploadingLang(null);
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>, lang: Language) => {
     const file = e.target.files?.[0];
     if (file) {
-      void processPdfFile(file);
+      void processPdfFile(file, lang);
     }
     e.target.value = '';
   };
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDropPt = (e: React.DragEvent) => {
     e.preventDefault();
-    setIsDragging(false);
+    setIsDraggingPt(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      void processPdfFile(file);
+      void processPdfFile(file, 'pt');
     }
   };
 
@@ -159,27 +178,31 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
     }
   };
 
-  const handleRemoveUpload = async () => {
+  const handleRemoveUpload = async (lang: Language) => {
     setErrorMsg('');
     try {
-      setIsUploading(true);
-      await removeUploadedResumePdf();
-      setActiveMode(publicUrlInput.trim() ? 'url' : 'auto');
+      setIsUploadingLang(lang);
+      await removeUploadedResumePdf(lang);
+      if (lang === 'pt') {
+        setActiveMode(publicUrlInput.trim() ? 'url' : 'auto');
+      }
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'Não foi possível remover o PDF.'
       );
     } finally {
-      setIsUploading(false);
+      setIsUploadingLang(null);
     }
   };
 
   const activeSourceLabel =
     resume.sourceType === 'upload' && resumeMedia.hasUploadedFile
-      ? 'PDF hospedado no Supabase Storage'
+      ? resumeMedia.hasUploadedFileEn
+        ? 'PDFs PT + EN hospedados no Supabase Storage'
+        : 'PDF PT hospedado no Supabase Storage'
       : resume.sourceType === 'url' && resume.publicUrl.trim()
       ? 'Link público externo'
-      : 'PDF gerado automaticamente do perfil';
+      : 'PDF gerado automaticamente (PT / EN)';
 
   return (
     <div className="max-w-5xl space-y-8">
@@ -189,16 +212,16 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
           <p className="text-xs font-mono text-slate-400 mb-1.5">
             Documento · /{resume.slug}
           </p>
-          <h1 className="font-display text-3xl font-bold text-white">Currículo (PDF)</h1>
+          <h1 className="font-display text-3xl font-bold text-white">Currículo (PT / EN)</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Envie seu currículo para a nuvem e abra-o diretamente dentro do site com URL amigável.
+            Envie seu currículo em Português e, opcionalmente, uma versão separada em Inglês para visitantes internacionais.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={handleCopyFriendlyUrl}
+            onClick={() => void handleCopyFriendlyUrl()}
             className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-200 bg-[#0D121F] hover:bg-[#141C2E] border border-white/10 rounded-xl transition-colors whitespace-nowrap shrink-0"
           >
             {copiedUrl ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
@@ -235,7 +258,7 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-2">
-                Título da página do currículo
+                Título (PT)
               </label>
               <input
                 type="text"
@@ -248,13 +271,39 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
 
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-2">
-                Subtítulo exibido abaixo do título
+                Título em Inglês (EN — opcional)
+              </label>
+              <input
+                type="text"
+                value={titleEn}
+                onChange={(e) => setTitleEn(e.target.value)}
+                placeholder="Ex: Resume — Luiz Carvalho"
+                className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-2">
+                Subtítulo (PT)
               </label>
               <input
                 type="text"
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
                 placeholder="Ex: Desenvolvedor Fullstack & Inovação"
+                className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-2">
+                Subtítulo em Inglês (EN — opcional)
+              </label>
+              <input
+                type="text"
+                value={subtitleEn}
+                onChange={(e) => setSubtitleEn(e.target.value)}
+                placeholder="Ex: Fullstack Developer & Product Innovation"
                 className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
               />
             </div>
@@ -301,10 +350,10 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="font-display text-lg font-semibold text-white">
-                Arquivo PDF do Currículo
+                Arquivos PDF do Currículo
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Envie um PDF para o Supabase Storage (público para todos os visitantes) ou informe um link externo.
+                Quando o visitante alternar o site para Inglês (EN), o PDF em inglês será exibido automaticamente se estiver cadastrado.
               </p>
             </div>
 
@@ -349,69 +398,134 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
           </div>
 
           {activeMode === 'upload' && (
-            <div className="space-y-4">
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                className={`rounded-xl border border-dashed p-8 text-center transition-colors ${
-                  isDragging
-                    ? 'border-[#3B82F6] bg-[#3B82F6]/10'
-                    : 'border-white/15 bg-[#070A12]/60 hover:border-white/25'
-                }`}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <Upload size={28} className="mx-auto text-[#3B82F6] mb-3" />
-                <p className="text-sm font-medium text-white mb-1">
-                  {isUploading
-                    ? 'Enviando PDF para a nuvem...'
-                    : 'Arraste seu currículo em PDF aqui ou clique para selecionar'}
+            <div className="space-y-6">
+              {/* Primary Portuguese PDF Upload */}
+              <div className="space-y-3">
+                <p className="text-xs font-mono text-slate-400">
+                  1. Versão Principal — Português (PT)
                 </p>
-                <p className="text-xs text-slate-400 mb-5">
-                  PDF até 25 MB · Hospedado no bucket <span className="font-mono text-slate-300">resumes</span> e publicado imediatamente
-                </p>
-                <button
-                  type="button"
-                  disabled={isUploading}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-semibold rounded-xl transition-colors"
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingPt(true);
+                  }}
+                  onDragLeave={() => setIsDraggingPt(false)}
+                  onDrop={handleDropPt}
+                  className={`rounded-xl border border-dashed p-7 text-center transition-colors ${
+                    isDraggingPt
+                      ? 'border-[#3B82F6] bg-[#3B82F6]/10'
+                      : 'border-white/15 bg-[#070A12]/60 hover:border-white/25'
+                  }`}
                 >
-                  <FileText size={15} />
-                  {resumeMedia.hasUploadedFile ? 'Substituir arquivo PDF' : 'Selecionar PDF'}
-                </button>
-              </div>
-
-              {resumeMedia.hasUploadedFile && (
-                <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#070A12] border border-white/[0.08]">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <FileText size={18} className="text-[#3B82F6] shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-white truncate">{resume.fileName}</p>
-                      <p className="text-xs text-slate-400 font-mono tabular-nums">
-                        {formatFileSize(resume.fileSize)} · Disponível publicamente na nuvem
-                      </p>
-                    </div>
-                  </div>
+                  <input
+                    ref={fileInputPtRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={(e) => handleFileChange(e, 'pt')}
+                    className="hidden"
+                  />
+                  <Upload size={26} className="mx-auto text-[#3B82F6] mb-3" />
+                  <p className="text-sm font-medium text-white mb-1">
+                    {isUploadingLang === 'pt'
+                      ? 'Enviando PDF (PT) para a nuvem...'
+                      : 'Arraste seu currículo em PDF (PT) ou clique para selecionar'}
+                  </p>
+                  <p className="text-xs text-slate-400 mb-4">
+                    PDF até 25 MB · Servido em <span className="font-mono text-slate-300">/{cleanSlugPreview}.pdf</span>
+                  </p>
                   <button
                     type="button"
-                    disabled={isUploading}
-                    onClick={() => void handleRemoveUpload()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/10 disabled:opacity-50 rounded-lg transition-colors"
+                    disabled={isUploadingLang !== null}
+                    onClick={() => fileInputPtRef.current?.click()}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 text-white text-xs font-semibold rounded-xl transition-colors"
                   >
-                    <Trash2 size={14} />
-                    Remover arquivo
+                    <FileText size={15} />
+                    {resumeMedia.hasUploadedFile ? 'Substituir PDF (PT)' : 'Selecionar PDF (PT)'}
                   </button>
                 </div>
-              )}
+
+                {resumeMedia.hasUploadedFile && (
+                  <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#070A12] border border-white/[0.08]">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <FileText size={18} className="text-[#3B82F6] shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-white truncate">{resume.fileName}</p>
+                        <p className="text-xs text-slate-400 font-mono tabular-nums">
+                          PT · {formatFileSize(resume.fileSize)}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isUploadingLang !== null}
+                      onClick={() => void handleRemoveUpload('pt')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/10 disabled:opacity-50 rounded-lg transition-colors"
+                    >
+                      <Trash2 size={14} />
+                      Remover PT
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Optional English PDF Upload */}
+              <div className="space-y-3 pt-4 border-t border-white/[0.08]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-mono text-slate-400">
+                      2. Versão Internacional — Inglês (EN · opcional)
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Se não enviar, visitantes em EN continuarão vendo seu PDF principal sem erros.
+                    </p>
+                  </div>
+                  <input
+                    ref={fileInputEnRef}
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={(e) => handleFileChange(e, 'en')}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={isUploadingLang !== null}
+                    onClick={() => fileInputEnRef.current?.click()}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 disabled:opacity-50 text-slate-200 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Upload size={14} />
+                    {isUploadingLang === 'en'
+                      ? 'Enviando PDF (EN)...'
+                      : resumeMedia.hasUploadedFileEn
+                      ? 'Substituir PDF (EN)'
+                      : 'Enviar PDF em Inglês'}
+                  </button>
+                </div>
+
+                {resumeMedia.hasUploadedFileEn && (
+                  <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#070A12] border border-white/[0.08]">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <FileText size={18} className="text-emerald-400 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-white truncate">
+                          {resume.fileNameEn || 'Resume_EN.pdf'}
+                        </p>
+                        <p className="text-xs text-slate-400 font-mono tabular-nums">
+                          EN · {formatFileSize(resume.fileSizeEn)} · /{cleanSlugPreview}.pdf?lang=en
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isUploadingLang !== null}
+                      onClick={() => void handleRemoveUpload('en')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/10 disabled:opacity-50 rounded-lg transition-colors"
+                    >
+                      <Trash2 size={14} />
+                      Remover EN
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -419,7 +533,7 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-slate-400 mb-2">
-                  URL direta do PDF, link do Google Drive ou caminho na pasta public
+                  URL direta do PDF (Português) ou link do Google Drive
                 </label>
                 <input
                   type="text"
@@ -429,9 +543,18 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
                   className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-3 text-sm font-mono text-white outline-none transition-colors"
                 />
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Links do Google Drive compartilhados como &ldquo;Qualquer pessoa com o link&rdquo; são convertidos automaticamente para exibição embutida na página <span className="font-mono text-slate-200">/{cleanSlugPreview}</span> e download direto.
-              </p>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-2">
+                  URL do PDF em Inglês (EN — opcional)
+                </label>
+                <input
+                  type="text"
+                  value={publicUrlEnInput}
+                  onChange={(e) => setPublicUrlEnInput(e.target.value)}
+                  placeholder="https://drive.google.com/file/d/.../view (opcional)"
+                  className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-3 text-sm font-mono text-white outline-none transition-colors"
+                />
+              </div>
             </div>
           )}
 
@@ -439,16 +562,16 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
             <div className="p-5 rounded-xl bg-[#070A12] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-white mb-1">
-                  Currículo em PDF gerado automaticamente
+                  Currículo em PDF gerado automaticamente (PT e EN)
                 </p>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Monta um PDF real com seus dados de Perfil e Projetos salvos no banco, garantindo que <span className="font-mono text-slate-200">/{cleanSlugPreview}</span> funcione sempre.
+                  Monta um PDF real com seus dados de Perfil, Trajetória e Projetos no idioma selecionado pelo visitante.
                 </p>
               </div>
               {resumeMedia.downloadUrl && (
                 <a
                   href={resumeMedia.downloadUrl}
-                  download={resume.fileName}
+                  download={resumeMedia.activeFileName}
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   <Download size={14} />
@@ -474,7 +597,7 @@ const AdminResume: React.FC<AdminResumeProps> = ({ onOpenResume }) => {
             )}
             <button
               type="submit"
-              disabled={isSaving || isUploading}
+              disabled={isSaving || isUploadingLang !== null}
               className="inline-flex items-center gap-2 px-6 py-3 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors"
             >
               <Save size={16} />

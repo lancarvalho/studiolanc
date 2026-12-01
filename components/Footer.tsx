@@ -4,6 +4,7 @@ import { useApp } from '../AppContext';
 import Logo from './Logo';
 import { ViewState } from '../App';
 import { buildWhatsAppUrl } from '../services/portfolioService';
+import { UI_COPY } from '../utils/i18n';
 
 interface FooterProps {
   onNavigate: (view: ViewState) => void;
@@ -11,10 +12,11 @@ interface FooterProps {
 }
 
 const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
-  const { profile } = useApp();
+  const { profile, language } = useApp();
+  const copy = UI_COPY[language].footer;
   const whatsappUrl = buildWhatsAppUrl(
     profile.whatsapp,
-    `Olá ${profile.name.split(' ')[0]}, vim pelo seu portfólio Lanc Studio.`
+    copy.whatsappPrefill(profile.name.split(' ')[0])
   );
 
   return (
@@ -43,7 +45,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
               onClick={() => onNavigate('resume')}
               className="hover:text-white transition-colors whitespace-nowrap"
             >
-              Currículo
+              {copy.resume}
             </button>
             <span aria-hidden="true" className="text-slate-700">·</span>
             <button
@@ -51,7 +53,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
               onClick={() => onNavigate('terms')}
               className="hover:text-white transition-colors whitespace-nowrap"
             >
-              Termos de Uso
+              {copy.terms}
             </button>
             <span aria-hidden="true" className="text-slate-700">·</span>
             <button
@@ -59,7 +61,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
               onClick={() => onNavigate('privacy')}
               className="hover:text-white transition-colors whitespace-nowrap"
             >
-              Privacidade
+              {copy.privacy}
             </button>
             <span aria-hidden="true" className="text-slate-700">·</span>
             <button
@@ -67,7 +69,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
               onClick={onAdminClick}
               className="hover:text-white transition-colors whitespace-nowrap"
             >
-              Admin
+              {copy.admin}
             </button>
           </div>
 
@@ -77,8 +79,8 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
               type="button"
               onClick={() => onNavigate('resume')}
               className="p-2 text-slate-400 hover:text-[#3B82F6] hover:bg-white/5 rounded-lg transition-colors"
-              title="Currículo (PDF)"
-              aria-label="Abrir currículo em PDF"
+              title={copy.resume}
+              aria-label={copy.resume}
             >
               <FileText size={18} />
             </button>
@@ -109,7 +111,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
                 rel="noopener noreferrer"
                 className="p-2 text-slate-400 hover:text-emerald-400 hover:bg-white/5 rounded-lg transition-colors"
                 title="WhatsApp"
-                aria-label="Conversar no WhatsApp"
+                aria-label="WhatsApp"
               >
                 <MessageCircle size={18} />
               </a>
@@ -118,7 +120,7 @@ const Footer: React.FC<FooterProps> = ({ onNavigate, onAdminClick }) => {
               href={`mailto:${profile.email}`}
               className="p-2 text-slate-400 hover:text-[#3B82F6] hover:bg-white/5 rounded-lg transition-colors"
               title="E-mail"
-              aria-label="Enviar e-mail"
+              aria-label="E-mail"
             >
               <Mail size={18} />
             </a>

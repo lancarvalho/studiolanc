@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Send,
   Check,
@@ -14,19 +14,19 @@ import {
   buildWhatsAppUrl,
   formatWhatsAppDisplay,
 } from '../services/portfolioService';
+import { UI_COPY } from '../utils/i18n';
 
 interface ContactSectionProps {
   onOpenResume: () => void;
 }
 
-const PROJECT_TYPES = ['Novo Projeto', 'Consultoria', 'Vaga / Parceria', 'Outro'];
-
 const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
-  const { profile, resume, submitContactMessage } = useApp();
+  const { profile, resume, language, submitContactMessage } = useApp();
+  const copy = UI_COPY[language].contact;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [projectType, setProjectType] = useState(PROJECT_TYPES[0]);
+  const [projectType, setProjectType] = useState<string>(copy.projectTypes[0]);
   const [message, setMessage] = useState('');
   const [honeypot, setHoneypot] = useState('');
 
@@ -35,9 +35,13 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedEmail, setCopiedEmail] = useState(false);
 
+  useEffect(() => {
+    setProjectType(copy.projectTypes[0]);
+  }, [language, copy.projectTypes]);
+
   const whatsappUrl = buildWhatsAppUrl(
     profile.whatsapp,
-    `Olá ${profile.name.split(' ')[0]}, vim pelo seu portfólio Lanc Studio e gostaria de conversar sobre um projeto.`
+    copy.whatsappPrefill(profile.name.split(' ')[0])
   );
   const whatsappDisplay = formatWhatsAppDisplay(profile.whatsapp);
 
@@ -55,7 +59,6 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
     e.preventDefault();
     setErrorMsg('');
 
-    // Silent honeypot drop for automated bots
     if (honeypot.trim()) {
       setSentSuccess(true);
       return;
@@ -73,13 +76,9 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
       setName('');
       setEmail('');
       setMessage('');
-      setProjectType(PROJECT_TYPES[0]);
+      setProjectType(copy.projectTypes[0]);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível enviar sua mensagem. Tente novamente.'
-      );
+      setErrorMsg(err instanceof Error ? err.message : copy.genericError);
     } finally {
       setIsSending(false);
     }
@@ -95,12 +94,12 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
           {/* Left Column: Direct Channels */}
           <div className="lg:col-span-5 space-y-8">
             <div>
-              <p className="text-sm text-slate-400 mb-2">Contato</p>
+              <p className="text-sm text-slate-400 mb-2">{copy.eyebrow}</p>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white mb-4 [text-wrap:balance]">
-                Vamos tirar sua próxima ideia do papel
+                {copy.heading}
               </h2>
               <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-                Envie os detalhes do seu projeto, proposta técnica ou oportunidade pelo formulário — as mensagens chegam diretamente no meu painel.
+                {copy.subtitle}
               </p>
             </div>
 
@@ -108,7 +107,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
               {/* Direct Email */}
               <div className="py-4 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-500 mb-0.5">E-mail direto</p>
+                  <p className="text-xs text-slate-500 mb-0.5">{copy.directEmail}</p>
                   <a
                     href={`mailto:${profile.email}`}
                     className="text-sm font-medium text-slate-100 hover:text-[#3B82F6] transition-colors truncate block"
@@ -126,7 +125,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                   ) : (
                     <Copy size={13} />
                   )}
-                  {copiedEmail ? 'Copiado' : 'Copiar'}
+                  {copiedEmail ? copy.copied : copy.copy}
                 </button>
               </div>
 
@@ -134,7 +133,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
               {whatsappUrl && (
                 <div className="py-4 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-xs text-slate-500 mb-0.5">WhatsApp</p>
+                    <p className="text-xs text-slate-500 mb-0.5">{copy.whatsapp}</p>
                     <p className="text-sm font-medium text-slate-100 truncate">
                       {whatsappDisplay}
                     </p>
@@ -146,7 +145,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-emerald-300 hover:text-white bg-emerald-500/10 hover:bg-emerald-600 border border-emerald-500/25 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
                     <MessageCircle size={13} />
-                    Conversar
+                    {copy.chatNow}
                     <ArrowUpRight size={13} />
                   </a>
                 </div>
@@ -155,7 +154,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
               {/* Embedded Resume Link */}
               <div className="py-4 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-500 mb-0.5">Currículo em PDF</p>
+                  <p className="text-xs text-slate-500 mb-0.5">{copy.resumePdf}</p>
                   <p className="text-xs font-mono text-slate-300 truncate">
                     /{resume.slug}
                   </p>
@@ -166,14 +165,15 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#3B82F6] hover:text-white bg-[#3B82F6]/10 hover:bg-[#3B82F6] rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
                   <FileText size={13} />
-                  Abrir PDF
+                  {copy.openPdf}
                 </button>
               </div>
             </div>
 
             {profile.location && (
               <p className="text-xs text-slate-500">
-                Baseado em <span className="text-slate-300">{profile.location}</span> · Atendimento remoto para todo o Brasil e exterior.
+                {copy.basedIn} <span className="text-slate-300">{profile.location}</span> ·{' '}
+                {copy.remoteNote}
               </p>
             )}
           </div>
@@ -187,10 +187,10 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                     <Check size={22} />
                   </div>
                   <h3 className="font-display text-2xl font-bold text-white mb-2">
-                    Mensagem recebida
+                    {copy.successTitle}
                   </h3>
                   <p className="text-sm text-slate-400 leading-relaxed mb-7">
-                    Obrigado pelo contato! Sua mensagem foi registrada com segurança e responderei o mais breve possível pelo seu e-mail.
+                    {copy.successDesc}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-3">
                     <button
@@ -198,7 +198,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                       onClick={() => setSentSuccess(false)}
                       className="px-5 py-2.5 text-sm font-semibold text-white bg-[#3B82F6] hover:bg-[#2563EB] rounded-xl transition-colors"
                     >
-                      Enviar nova mensagem
+                      {copy.sendAnother}
                     </button>
                     {whatsappUrl && (
                       <a
@@ -208,14 +208,13 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                         className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 rounded-xl transition-colors"
                       >
                         <MessageCircle size={15} />
-                        Chamar no WhatsApp
+                        {copy.chatWhatsapp}
                       </a>
                     )}
                   </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  {/* Anti-spam honeypot field */}
                   <div className="hidden" aria-hidden="true">
                     <label htmlFor="contact-website">Website</label>
                     <input
@@ -235,7 +234,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                         htmlFor="contact-name"
                         className="block text-xs font-medium text-slate-400 mb-2"
                       >
-                        Seu nome
+                        {copy.nameLabel}
                       </label>
                       <input
                         id="contact-name"
@@ -245,7 +244,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                         maxLength={120}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Como devo te chamar?"
+                        placeholder={copy.namePlaceholder}
                         className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition-colors"
                       />
                     </div>
@@ -255,7 +254,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                         htmlFor="contact-email"
                         className="block text-xs font-medium text-slate-400 mb-2"
                       >
-                        Seu e-mail
+                        {copy.emailLabel}
                       </label>
                       <input
                         id="contact-email"
@@ -264,7 +263,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                         maxLength={180}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="voce@empresa.com"
+                        placeholder={copy.emailPlaceholder}
                         className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition-colors"
                       />
                     </div>
@@ -272,10 +271,10 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
 
                   <div>
                     <span className="block text-xs font-medium text-slate-400 mb-2">
-                      Assunto
+                      {copy.subjectLabel}
                     </span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {PROJECT_TYPES.map((type) => (
+                      {copy.projectTypes.map((type) => (
                         <button
                           key={type}
                           type="button"
@@ -297,7 +296,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                       htmlFor="contact-message"
                       className="block text-xs font-medium text-slate-400 mb-2"
                     >
-                      Detalhes da mensagem
+                      {copy.messageLabel}
                     </label>
                     <textarea
                       id="contact-message"
@@ -307,7 +306,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                       maxLength={3000}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Conte sobre o escopo, objetivo, prazo ou oportunidade..."
+                      placeholder={copy.messagePlaceholder}
                       className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition-colors resize-none"
                     />
                   </div>
@@ -325,7 +324,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                       className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
                     >
                       <Mail size={14} />
-                      Ou abrir no seu app de e-mail
+                      {copy.openMailApp}
                     </a>
 
                     <button
@@ -334,7 +333,7 @@ const ContactSection: React.FC<ContactSectionProps> = ({ onOpenResume }) => {
                       className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-50 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
                     >
                       <Send size={15} />
-                      {isSending ? 'Enviando...' : 'Enviar Mensagem'}
+                      {isSending ? copy.sending : copy.submit}
                     </button>
                   </div>
                 </form>

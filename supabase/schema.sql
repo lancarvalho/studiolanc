@@ -37,8 +37,11 @@ create table if not exists public.site_profile (
   id text primary key default 'main',
   name text not null,
   title text not null,
+  title_en text not null default '',
   subtitle text not null,
+  subtitle_en text not null default '',
   bio text not null,
+  bio_en text not null default '',
   location text not null default '',
   github_url text not null default '',
   linkedin_url text not null default '',
@@ -48,6 +51,9 @@ create table if not exists public.site_profile (
 );
 
 alter table public.site_profile add column if not exists whatsapp text not null default '';
+alter table public.site_profile add column if not exists title_en text not null default '';
+alter table public.site_profile add column if not exists subtitle_en text not null default '';
+alter table public.site_profile add column if not exists bio_en text not null default '';
 
 alter table public.site_profile enable row level security;
 
@@ -67,13 +73,16 @@ create policy "Admin atualiza perfil"
   using (public.is_portfolio_admin())
   with check (public.is_portfolio_admin());
 
-insert into public.site_profile (id, name, title, subtitle, bio, location, github_url, linkedin_url, email, whatsapp)
+insert into public.site_profile (id, name, title, title_en, subtitle, subtitle_en, bio, bio_en, location, github_url, linkedin_url, email, whatsapp)
 values (
   'main',
   'Luiz Carvalho',
   'Criando o Futuro da Inovação Digital',
+  'Building the Future of Digital Innovation',
   'Desenvolvedor Fullstack & Inovação',
+  'Fullstack Developer & Product Innovation',
   'Desenvolvedor Fullstack focado em criar experiências digitais escaláveis, modernas e de alto impacto. Especialista em ecossistemas React, TypeScript & Node.js.',
+  'Fullstack Developer focused on crafting scalable, modern, high-impact digital products. Specialized in React, TypeScript, Node.js, and modern cloud architecture.',
   'Belo Horizonte, Brasil',
   'https://github.com/lancarvalho',
   'https://linkedin.com',
@@ -82,12 +91,14 @@ values (
 )
 on conflict (id) do nothing;
 
--- 3. Tabela de Projetos do Portfólio (com campos de Estudo de Caso)
+-- 3. Tabela de Projetos do Portfólio (Estudos de Caso + Bilíngue PT/EN)
 create table if not exists public.projects (
   id text primary key,
   name text not null,
   description text not null,
+  description_en text not null default '',
   category text not null default 'Plataformas',
+  category_en text not null default '',
   stack text[] not null default '{}',
   year text not null default '2025',
   github_url text not null,
@@ -96,10 +107,15 @@ create table if not exists public.projects (
   featured boolean not null default false,
   sort_order integer not null default 0,
   role text not null default '',
+  role_en text not null default '',
   challenge text not null default '',
+  challenge_en text not null default '',
   solution text not null default '',
+  solution_en text not null default '',
   architecture text not null default '',
+  architecture_en text not null default '',
   results text not null default '',
+  results_en text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -109,6 +125,13 @@ alter table public.projects add column if not exists challenge text not null def
 alter table public.projects add column if not exists solution text not null default '';
 alter table public.projects add column if not exists architecture text not null default '';
 alter table public.projects add column if not exists results text not null default '';
+alter table public.projects add column if not exists description_en text not null default '';
+alter table public.projects add column if not exists category_en text not null default '';
+alter table public.projects add column if not exists role_en text not null default '';
+alter table public.projects add column if not exists challenge_en text not null default '';
+alter table public.projects add column if not exists solution_en text not null default '';
+alter table public.projects add column if not exists architecture_en text not null default '';
+alter table public.projects add column if not exists results_en text not null default '';
 
 alter table public.projects enable row level security;
 
@@ -146,20 +169,33 @@ values
   ('valeapoio', 'Vale Apoio', 'Sistema de suporte recorrente e assinaturas digitais com fluxo simplificado.', 'Plataformas', array['React', 'Pagamentos', 'Fullstack'], '2025', 'https://github.com/lancarvalho/valeapoio', 'https://valeapoio.vercel.app/', '', false, 9)
 on conflict (id) do nothing;
 
--- 4. Tabela de Configurações do Currículo (registro único 'main')
+-- 4. Tabela de Configurações do Currículo (PT + versão opcional EN)
 create table if not exists public.resume_settings (
   id text primary key default 'main',
   title text not null default 'Currículo — Luiz Carvalho',
+  title_en text not null default 'Resume — Luiz Carvalho',
   subtitle text not null default 'Desenvolvedor Fullstack & Inovação',
+  subtitle_en text not null default 'Fullstack Developer & Product Innovation',
   slug text not null default 'curriculo',
   source_type text not null default 'auto' check (source_type in ('auto', 'upload', 'url')),
   public_url text not null default '',
+  public_url_en text not null default '',
   storage_path text not null default '',
+  storage_path_en text not null default '',
   file_name text not null default 'Curriculo_Luiz_Carvalho.pdf',
+  file_name_en text not null default 'Resume_Luiz_Carvalho_EN.pdf',
   file_size bigint,
+  file_size_en bigint,
   show_in_nav boolean not null default true,
   updated_at timestamptz not null default now()
 );
+
+alter table public.resume_settings add column if not exists title_en text not null default 'Resume — Luiz Carvalho';
+alter table public.resume_settings add column if not exists subtitle_en text not null default 'Fullstack Developer & Product Innovation';
+alter table public.resume_settings add column if not exists public_url_en text not null default '';
+alter table public.resume_settings add column if not exists storage_path_en text not null default '';
+alter table public.resume_settings add column if not exists file_name_en text not null default 'Resume_Luiz_Carvalho_EN.pdf';
+alter table public.resume_settings add column if not exists file_size_en bigint;
 
 alter table public.resume_settings enable row level security;
 
@@ -292,3 +328,118 @@ drop policy if exists "Admin remove mensagens de contato" on public.contact_mess
 create policy "Admin remove mensagens de contato"
   on public.contact_messages for delete
   using (public.is_portfolio_admin());
+
+-- 8. Tabela de Trajetória (Experiência Profissional, Formação & Certificações)
+create table if not exists public.experiences (
+  id text primary key,
+  type text not null default 'work' check (type in ('work', 'education', 'certification')),
+  role text not null,
+  role_en text not null default '',
+  organization text not null,
+  location text not null default '',
+  period text not null,
+  period_en text not null default '',
+  description text not null,
+  description_en text not null default '',
+  highlights text[] not null default '{}',
+  highlights_en text[] not null default '{}',
+  is_current boolean not null default false,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.experiences enable row level security;
+
+drop policy if exists "Leitura pública da trajetória" on public.experiences;
+create policy "Leitura pública da trajetória"
+  on public.experiences for select
+  using (true);
+
+drop policy if exists "Admin cria trajetória" on public.experiences;
+create policy "Admin cria trajetória"
+  on public.experiences for insert
+  with check (public.is_portfolio_admin());
+
+drop policy if exists "Admin edita trajetória" on public.experiences;
+create policy "Admin edita trajetória"
+  on public.experiences for update
+  using (public.is_portfolio_admin())
+  with check (public.is_portfolio_admin());
+
+drop policy if exists "Admin remove trajetória" on public.experiences;
+create policy "Admin remove trajetória"
+  on public.experiences for delete
+  using (public.is_portfolio_admin());
+
+insert into public.experiences (id, type, role, role_en, organization, location, period, period_en, description, description_en, highlights, highlights_en, is_current, sort_order)
+values
+  (
+    'lanc-studio-founder',
+    'work',
+    'Desenvolvedor Fullstack & Fundador',
+    'Fullstack Developer & Founder',
+    'Lanc Studio',
+    'Belo Horizonte, MG · Remoto',
+    '2024 — Atual',
+    '2024 — Present',
+    'Concepção, arquitetura e entrega ponta a ponta de plataformas web, aplicações de dados públicos e produtos digitais sob medida com foco em performance e UX.',
+    'End-to-end design, architecture, and delivery of custom web platforms, civic-data tools, and digital products focused on speed and crisp UX.',
+    array[
+      'Arquitetura React, TypeScript, Node.js e PostgreSQL/Supabase com RLS e deploy contínuo na Vercel',
+      'Desenvolvimento de produtos cívicos e interativos (Avooz, Emenda Cidadã, Old Bros e Quiz Party)',
+      'Estruturação de SEO técnico, Open Graph, sistemas de gestão administrativa e entrega de alta performance'
+    ],
+    array[
+      'Architected React, TypeScript, Node.js, and PostgreSQL/Supabase apps with strict RLS and Vercel CI/CD',
+      'Shipped civic-tech and interactive web products (Avooz, Emenda Cidadã, Old Bros, and Quiz Party)',
+      'Implemented technical SEO, Open Graph, custom admin dashboards, and performance optimization'
+    ],
+    true,
+    1
+  ),
+  (
+    'product-engineering-commercial',
+    'work',
+    'Consultor de Soluções Digitais & Desenvolvimento Web',
+    'Digital Solutions Consultant & Web Developer',
+    'Projetos Independentes & Empresas',
+    'Belo Horizonte, MG',
+    '2022 — 2024',
+    '2022 — 2024',
+    'Atuação na ponte entre visão de negócio, conversão comercial e engenharia front-end/back-end para lançar plataformas enxutas orientadas a resultado.',
+    'Bridged business strategy, commercial conversion, and fullstack web engineering to launch lean, outcome-oriented platforms.',
+    array[
+      'Criação de landing pages de alta conversão, portais institucionais e fluxos de captação integrados',
+      'Integração de APIs REST, automação de rotinas operacionais e melhoria contínua de usabilidade'
+    ],
+    array[
+      'Built high-conversion landing pages, brand websites, and integrated lead-capture workflows',
+      'Integrated REST APIs, automated operational flows, and elevated interface usability'
+    ],
+    false,
+    2
+  ),
+  (
+    'fullstack-architecture-track',
+    'education',
+    'Formação Contínua em Engenharia Web Fullstack',
+    'Continuous Studies in Fullstack Web Engineering',
+    'Ecossistema React, TypeScript & Node.js',
+    'Remoto',
+    '2021 — Atual',
+    '2021 — Present',
+    'Especialização prática em arquitetura front-end moderna, modelagem relacional com PostgreSQL/Supabase, segurança web e design systems.',
+    'Hands-on specialization in modern front-end architecture, relational modeling with PostgreSQL/Supabase, web security, and design systems.',
+    array[
+      'TypeScript avançado, React 19, Vite, Tailwind CSS e padrões de acessibilidade',
+      'Autenticação JWT, Row Level Security (RLS), serverless functions e performance web'
+    ],
+    array[
+      'Advanced TypeScript, React 19, Vite, Tailwind CSS, and accessibility best practices',
+      'JWT authentication, Row Level Security (RLS), serverless functions, and Core Web Vitals'
+    ],
+    false,
+    3
+  )
+on conflict (id) do nothing;

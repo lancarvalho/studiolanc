@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   LayoutDashboard,
   FolderKanban,
+  Briefcase,
   FileText,
   Mail,
   UserCog,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import AdminDashboard from './AdminDashboard';
 import AdminProjects from './AdminProjects';
+import AdminExperiences from './AdminExperiences';
 import AdminResume from './AdminResume';
 import AdminMessages from './AdminMessages';
 import AdminSettings from './AdminSettings';
@@ -25,7 +27,13 @@ interface AdminPanelProps {
   onOpenProject: (projectId: string) => void;
 }
 
-export type AdminTab = 'dashboard' | 'projects' | 'resume' | 'messages' | 'settings';
+export type AdminTab =
+  | 'dashboard'
+  | 'projects'
+  | 'experiences'
+  | 'resume'
+  | 'messages'
+  | 'settings';
 
 const AdminPanel: React.FC<AdminPanelProps> = ({
   onLogout,
@@ -45,6 +53,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
   }[] = [
     { id: 'dashboard', label: 'Visão Geral', icon: <LayoutDashboard size={18} /> },
     { id: 'projects', label: 'Projetos', icon: <FolderKanban size={18} /> },
+    { id: 'experiences', label: 'Trajetória', icon: <Briefcase size={18} /> },
     { id: 'resume', label: 'Currículo (PDF)', icon: <FileText size={18} /> },
     {
       id: 'messages',
@@ -198,6 +207,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({
           />
         )}
         {activeTab === 'projects' && <AdminProjects onOpenProject={onOpenProject} />}
+        {activeTab === 'experiences' && <AdminExperiences />}
         {activeTab === 'resume' && <AdminResume onOpenResume={onOpenResume} />}
         {activeTab === 'messages' && <AdminMessages />}
         {activeTab === 'settings' && <AdminSettings />}

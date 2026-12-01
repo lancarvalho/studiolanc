@@ -12,6 +12,8 @@ import {
   RefreshCw,
   Globe,
   ExternalLink,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { Project } from '../../types';
 import {
@@ -28,6 +30,7 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [showEnFields, setShowEnFields] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -36,7 +39,9 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    descriptionEn: '',
     category: 'Plataformas',
+    categoryEn: '',
     stackText: 'React, TypeScript, Node.js',
     year: String(new Date().getFullYear()),
     githubUrl: '',
@@ -44,10 +49,15 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
     thumbnailUrl: '',
     featured: false,
     role: '',
+    roleEn: '',
     challenge: '',
+    challengeEn: '',
     solution: '',
+    solutionEn: '',
     architecture: '',
+    architectureEn: '',
     results: '',
+    resultsEn: '',
   });
 
   const handleOpenModal = (project?: Project) => {
@@ -57,7 +67,9 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
       setFormData({
         name: project.name,
         description: project.description,
+        descriptionEn: project.descriptionEn || '',
         category: project.category || 'Plataformas',
+        categoryEn: project.categoryEn || '',
         stackText: (project.stack || []).join(', '),
         year: project.year || String(new Date().getFullYear()),
         githubUrl: project.githubUrl,
@@ -65,17 +77,25 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
         thumbnailUrl: project.thumbnailUrl || '',
         featured: Boolean(project.featured),
         role: project.role || '',
+        roleEn: project.roleEn || '',
         challenge: project.challenge || '',
+        challengeEn: project.challengeEn || '',
         solution: project.solution || '',
+        solutionEn: project.solutionEn || '',
         architecture: project.architecture || '',
+        architectureEn: project.architectureEn || '',
         results: project.results || '',
+        resultsEn: project.resultsEn || '',
       });
+      setShowEnFields(false);
     } else {
       setEditingProject(null);
       setFormData({
         name: '',
         description: '',
+        descriptionEn: '',
         category: 'Plataformas',
+        categoryEn: '',
         stackText: 'React, TypeScript',
         year: String(new Date().getFullYear()),
         githubUrl: '',
@@ -83,11 +103,17 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
         thumbnailUrl: '',
         featured: false,
         role: '',
+        roleEn: '',
         challenge: '',
+        challengeEn: '',
         solution: '',
+        solutionEn: '',
         architecture: '',
+        architectureEn: '',
         results: '',
+        resultsEn: '',
       });
+      setShowEnFields(false);
     }
     setIsModalOpen(true);
   };
@@ -125,7 +151,9 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
     const payload = {
       name: formData.name.trim(),
       description: formData.description.trim(),
+      descriptionEn: formData.descriptionEn.trim(),
       category: formData.category.trim() || 'Plataformas',
+      categoryEn: formData.categoryEn.trim(),
       stack,
       year: formData.year.trim() || String(new Date().getFullYear()),
       githubUrl: formData.githubUrl.trim(),
@@ -133,10 +161,15 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
       featured: formData.featured,
       thumbnailUrl: thumbnail,
       role: formData.role.trim(),
+      roleEn: formData.roleEn.trim(),
       challenge: formData.challenge.trim(),
+      challengeEn: formData.challengeEn.trim(),
       solution: formData.solution.trim(),
+      solutionEn: formData.solutionEn.trim(),
       architecture: formData.architecture.trim(),
+      architectureEn: formData.architectureEn.trim(),
       results: formData.results.trim(),
+      resultsEn: formData.resultsEn.trim(),
     };
 
     try {
@@ -358,7 +391,7 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
 
               <div>
                 <label className="block text-xs font-medium text-slate-400 mb-2">
-                  Descrição Curta
+                  Descrição Curta (PT)
                 </label>
                 <textarea
                   required
@@ -373,7 +406,7 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-2">
-                    Categoria
+                    Categoria (PT)
                   </label>
                   <input
                     value={formData.category}
@@ -395,7 +428,7 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-2">
-                    Seu Papel
+                    Seu Papel (PT)
                   </label>
                   <input
                     value={formData.role}
@@ -505,11 +538,11 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
                 />
               </div>
 
-              {/* Case Study Fields */}
+              {/* Case Study Fields (PT) */}
               <div className="pt-4 border-t border-white/[0.08] space-y-4">
                 <div>
                   <h3 className="font-display text-base font-semibold text-white">
-                    Estudo de Caso
+                    Estudo de Caso (PT)
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Exibido na página dedicada do projeto (/projetos/nome-do-projeto).
@@ -525,7 +558,6 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
                     value={formData.challenge}
                     onChange={(e) => setFormData({ ...formData, challenge: e.target.value })}
                     className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
-                    placeholder="Qual problema ou dor o projeto resolve?"
                   />
                 </div>
 
@@ -538,7 +570,6 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
                     value={formData.solution}
                     onChange={(e) => setFormData({ ...formData, solution: e.target.value })}
                     className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
-                    placeholder="Como você desenhou e implementou a solução?"
                   />
                 </div>
 
@@ -551,7 +582,6 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
                     value={formData.architecture}
                     onChange={(e) => setFormData({ ...formData, architecture: e.target.value })}
                     className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
-                    placeholder="Detalhes da arquitetura, APIs, banco de dados e deploy"
                   />
                 </div>
 
@@ -564,9 +594,123 @@ const AdminProjects: React.FC<AdminProjectsProps> = ({ onOpenProject }) => {
                     value={formData.results}
                     onChange={(e) => setFormData({ ...formData, results: e.target.value })}
                     className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
-                    placeholder="Principais resultados alcançados com o projeto"
                   />
                 </div>
+              </div>
+
+              {/* Collapsible English (EN) Translations */}
+              <div className="pt-3 border-t border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => setShowEnFields((prev) => !prev)}
+                  className="w-full flex items-center justify-between text-left py-2 text-xs font-semibold text-slate-300 hover:text-white"
+                >
+                  <span>Tradução em Inglês (EN — opcional)</span>
+                  {showEnFields ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                </button>
+
+                {showEnFields && (
+                  <div className="mt-3 space-y-4">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                        Short Description (EN)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={formData.descriptionEn}
+                        onChange={(e) =>
+                          setFormData({ ...formData, descriptionEn: e.target.value })
+                        }
+                        className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none resize-none"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                          Category (EN)
+                        </label>
+                        <input
+                          value={formData.categoryEn}
+                          onChange={(e) =>
+                            setFormData({ ...formData, categoryEn: e.target.value })
+                          }
+                          placeholder="Ex: Civic & Data"
+                          className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                          Role (EN)
+                        </label>
+                        <input
+                          value={formData.roleEn}
+                          onChange={(e) =>
+                            setFormData({ ...formData, roleEn: e.target.value })
+                          }
+                          placeholder="Ex: Fullstack Architecture"
+                          className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                        01. The Challenge (EN)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={formData.challengeEn}
+                        onChange={(e) =>
+                          setFormData({ ...formData, challengeEn: e.target.value })
+                        }
+                        className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none resize-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                        02. Solution & Decisions (EN)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={formData.solutionEn}
+                        onChange={(e) =>
+                          setFormData({ ...formData, solutionEn: e.target.value })
+                        }
+                        className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none resize-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                        03. Architecture (EN)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={formData.architectureEn}
+                        onChange={(e) =>
+                          setFormData({ ...formData, architectureEn: e.target.value })
+                        }
+                        className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none resize-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-400 mb-1.5">
+                        04. Results & Impact (EN)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={formData.resultsEn}
+                        onChange={(e) =>
+                          setFormData({ ...formData, resultsEn: e.target.value })
+                        }
+                        className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none resize-none"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <label className="flex items-center gap-3 p-3.5 rounded-xl bg-[#070A12] border border-white/[0.08] cursor-pointer select-none">

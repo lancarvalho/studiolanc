@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../AppContext';
-import { Save, Check, AlertCircle } from 'lucide-react';
+import { Save, Check, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { buildWhatsAppUrl } from '../../services/portfolioService';
 
 const AdminSettings: React.FC = () => {
   const { profile, updateProfile } = useApp();
   const [formData, setFormData] = useState(profile);
+  const [showEnFields, setShowEnFields] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -39,7 +40,7 @@ const AdminSettings: React.FC = () => {
         <p className="text-xs font-mono text-slate-400 mb-1.5">Identidade Pública</p>
         <h1 className="font-display text-3xl font-bold text-white">Configurações de Perfil</h1>
         <p className="text-sm text-slate-400 mt-1">
-          Atualize as informações exibidas no cabeçalho, hero, seção de contato, rodapé e no PDF automático.
+          Atualize as informações exibidas no cabeçalho, hero, seção de contato, rodapé e PDFs automáticos (PT e EN).
         </p>
       </div>
 
@@ -82,7 +83,7 @@ const AdminSettings: React.FC = () => {
         </section>
 
         <section className="bg-[#0D121F] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
-          <h2 className="font-display text-lg font-semibold text-white">Conteúdo do Hero</h2>
+          <h2 className="font-display text-lg font-semibold text-white">Conteúdo do Hero (PT)</h2>
           <div>
             <label className="block text-xs font-medium text-slate-400 mb-2">
               Título Principal
@@ -113,6 +114,55 @@ const AdminSettings: React.FC = () => {
               onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
               className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-3 text-sm text-white outline-none transition-colors resize-none"
             />
+          </div>
+
+          <div className="pt-3 border-t border-white/[0.08]">
+            <button
+              type="button"
+              onClick={() => setShowEnFields((prev) => !prev)}
+              className="w-full flex items-center justify-between text-left py-2 text-xs font-semibold text-slate-300 hover:text-white"
+            >
+              <span>Tradução em Inglês (EN — opcional)</span>
+              {showEnFields ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </button>
+
+            {showEnFields && (
+              <div className="mt-4 space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    Headline (EN)
+                  </label>
+                  <input
+                    value={formData.titleEn || ''}
+                    onChange={(e) => setFormData({ ...formData, titleEn: e.target.value })}
+                    placeholder="Building the Future of Digital Innovation"
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    Subtitle / Role (EN)
+                  </label>
+                  <input
+                    value={formData.subtitleEn || ''}
+                    onChange={(e) => setFormData({ ...formData, subtitleEn: e.target.value })}
+                    placeholder="Fullstack Developer & Product Innovation"
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    Bio (EN)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={formData.bioEn || ''}
+                    onChange={(e) => setFormData({ ...formData, bioEn: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-3 text-sm text-white outline-none transition-colors resize-none"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

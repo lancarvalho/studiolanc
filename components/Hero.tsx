@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, ArrowUpRight, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp } from '../AppContext';
 import ProjectCoverFallback from './ProjectCoverFallback';
+import { UI_COPY, getLocalizedProfile, getLocalizedProject } from '../utils/i18n';
 
 interface HeroProps {
   onOpenResume: () => void;
@@ -9,7 +10,11 @@ interface HeroProps {
 }
 
 const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
-  const { profile, projects, resume } = useApp();
+  const { profile: rawProfile, projects: rawProjects, resume, language } = useApp();
+  const copy = UI_COPY[language].hero;
+  const profile = getLocalizedProfile(rawProfile, language);
+  const projects = rawProjects.map((p) => getLocalizedProject(p, language));
+
   const featuredProjects =
     projects.filter((p) => p.featured).length > 0
       ? projects.filter((p) => p.featured)
@@ -81,7 +86,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                 onClick={handleScrollToProjects}
                 className="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-all duration-200 active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070A12]"
               >
-                Explorar Projetos
+                {copy.exploreProjects}
                 <ArrowRight size={16} />
               </button>
 
@@ -91,7 +96,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                 className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#0D121F] hover:bg-[#141C2E] text-slate-100 text-sm font-semibold rounded-xl border border-white/10 hover:border-white/20 transition-all duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
               >
                 <FileText size={16} className="text-[#3B82F6]" />
-                Abrir Currículo
+                {copy.openResume}
               </button>
 
               <a
@@ -114,13 +119,13 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                 <button
                   type="button"
                   onClick={() => onOpenProject(activeProject.id)}
-                  aria-label={`Abrir estudo de caso de ${activeProject.name}`}
+                  aria-label={`${copy.viewCaseStudy}: ${activeProject.name}`}
                   className="relative aspect-[16/10] w-full bg-[#12192B] overflow-hidden border-b border-white/[0.08] block text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B82F6]"
                 >
                   {activeProject.thumbnailUrl && !failedThumbIds[activeProject.id] ? (
                     <img
                       src={activeProject.thumbnailUrl}
-                      alt={`Prévia do projeto ${activeProject.name}`}
+                      alt={`${copy.previewAlt} ${activeProject.name}`}
                       referrerPolicy="no-referrer"
                       onError={() =>
                         setFailedThumbIds((prev) => ({
@@ -141,7 +146,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                   <div>
                     <div className="flex items-center justify-between gap-4 mb-2">
                       <span className="text-xs text-slate-400">
-                        Destaque{' '}
+                        {copy.spotlight}{' '}
                         {String((spotlightIndex % featuredProjects.length) + 1).padStart(2, '0')} /{' '}
                         {String(featuredProjects.length).padStart(2, '0')}
                         {activeProject.category ? ` · ${activeProject.category}` : ''}
@@ -151,7 +156,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                           <button
                             type="button"
                             onClick={() => handleCycle(-1)}
-                            aria-label="Projeto anterior"
+                            aria-label={copy.prevProject}
                             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
                           >
                             <ChevronLeft size={16} />
@@ -159,7 +164,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                           <button
                             type="button"
                             onClick={() => handleCycle(1)}
-                            aria-label="Próximo projeto"
+                            aria-label={copy.nextProject}
                             className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
                           >
                             <ChevronRight size={16} />
@@ -188,7 +193,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                       onClick={() => onOpenProject(activeProject.id)}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white transition-colors whitespace-nowrap shrink-0"
                     >
-                      Ver estudo de caso
+                      {copy.viewCaseStudy}
                       <ArrowRight size={13} />
                     </button>
                     <a
@@ -197,7 +202,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B82F6] hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
                     >
-                      Abrir projeto
+                      {copy.openProject}
                       <ArrowUpRight size={14} />
                     </a>
                   </div>
@@ -213,7 +218,7 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
             <p className="font-display text-2xl sm:text-3xl font-bold text-white tabular-nums">
               {String(projects.length).padStart(2, '0')}
             </p>
-            <p className="mt-1 text-sm text-slate-400">Projetos publicados</p>
+            <p className="mt-1 text-sm text-slate-400">{copy.publishedProjects}</p>
           </div>
 
           <div>
@@ -231,15 +236,15 @@ const Hero: React.FC<HeroProps> = ({ onOpenResume, onOpenProject }) => {
                 /{resume.slug}
                 <ArrowUpRight size={16} />
               </p>
-              <p className="mt-1 text-sm text-slate-400">Currículo em PDF no site</p>
+              <p className="mt-1 text-sm text-slate-400">{copy.resumeInSite}</p>
             </button>
           </div>
 
           <div>
             <p className="font-display text-2xl sm:text-3xl font-bold text-white truncate">
-              {profile.location ? profile.location.split(',')[0] : 'Brasil'}
+              {profile.location ? profile.location.split(',')[0] : language === 'en' ? 'Brazil' : 'Brasil'}
             </p>
-            <p className="mt-1 text-sm text-slate-400">Arquitetura web & produto</p>
+            <p className="mt-1 text-sm text-slate-400">{copy.webArchitecture}</p>
           </div>
         </div>
       </div>

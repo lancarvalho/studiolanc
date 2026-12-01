@@ -1,30 +1,44 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Search, X } from 'lucide-react';
 import ProjectCard from './ProjectCard';
 import { useApp } from '../AppContext';
+import { UI_COPY, getLocalizedProject } from '../utils/i18n';
 
 interface ProjectGridProps {
   onOpenProject: (projectId: string) => void;
 }
 
 const ProjectGrid: React.FC<ProjectGridProps> = ({ onOpenProject }) => {
-  const { projects } = useApp();
-  const [activeCategory, setActiveCategory] = useState<string>('Todos');
+  const { projects: rawProjects, language } = useApp();
+  const copy = UI_COPY[language].projects;
+
+  const projects = useMemo(
+    () => rawProjects.map((p) => getLocalizedProject(p, language)),
+    [rawProjects, language]
+  );
+
+  const [activeCategory, setActiveCategory] = useState<string>('__ALL__');
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Reset category filter cleanly if language switches
+  useEffect(() => {
+    setActiveCategory('__ALL__');
+  }, [language]);
 
   const categories = useMemo(() => {
     const unique = new Set<string>();
     projects.forEach((p) => {
       if (p.category) unique.add(p.category);
     });
-    return ['Todos', ...Array.from(unique)];
+    return ['__ALL__', ...Array.from(unique)];
   }, [projects]);
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return projects.filter((project) => {
       const matchesCategory =
-        activeCategory === 'Todos' || (project.category || 'Projeto Web') === activeCategory;
+        activeCategory === '__ALL__' ||
+        (project.category || copy.defaultCategory) === activeCategory;
       const matchesSearch =
         !q ||
         project.name.toLowerCase().includes(q) ||
@@ -32,7 +46,7 @@ const ProjectGrid: React.FC<ProjectGridProps> = ({ onOpenProject }) => {
         (project.stack || []).some((tech) => tech.toLowerCase().includes(q));
       return matchesCategory && matchesSearch;
     });
-  }, [projects, activeCategory, searchQuery]);
+  }, [projects, activeCategory, searchQuery, copy.defaultCategory]);
 
   return (
     <section
@@ -44,11 +58,11 @@ const ProjectGrid: React.FC<ProjectGridProps> = ({ onOpenProject }) => {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12">
           <div>
             <p className="text-sm text-slate-400 mb-2">
-              Portfólio · <span className="tabular-nums">{filteredProjects.length}</span>{' '}
-              {filteredProjects.length === 1 ? 'projeto' : 'projetos'}
+              {copy.eyebrow} · <span className="tabular-nums">{filteredProjects.length}</span>{' '}
+              {filteredProjects.length === 1 ? copy.singular : copy.plural}
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white [text-wrap:balance]">
-              Projetos Selecionados
+              {copy.heading}
             </h2>
           </div>
 
@@ -56,7 +70,7 @@ const ProjectGrid: React.FC<ProjectGridProps> = ({ onOpenProject }) => {
             {/* Interactive Category Filter Segmented Control */}
             <div
               role="tablist"
-              aria-label="Filtrar projetos por categoria"
+              aria-label={copy.filterAria}
               className="flex items-center gap-1 p-1 bg-[#0D121F] border border-white/[0.08] rounded-xl overflow-x-auto"
             >
               {categories.map((cat) => (
@@ -72,7 +86,7 @@ const ProjectGrid: React.FC<ProjectGridProps> = ({ onOpenProject }) => {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {cat}
+                  {cat === '__ALL__' ? copy.allCategory : cat}
                 </button>
               ))}
             </div>
@@ -87,15 +101,15 @@ const ProjectGrid: React.FC<ProjectGridProps> = ({ onOpenProject }) => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar projeto..."
-                aria-label="Buscar projetos"
+                placeholder={copy.searchPlaceholder}
+                aria-label={copy.searchAria}
                 className="w-full pl-9 pr-8 py-2 text-sm bg-[#0D121F] border border-white/[0.08] focus:border-[#3B82F6] rounded-xl text-slate-100 placeholder:text-slate-500 outline-none transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Limpar busca"
+                  aria-label={copy.clearSearch}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
                 >
                   <X size={14} />
@@ -109,20 +123,18 @@ const ProjectGrid: React.FC<ProjectGridProps> = ({ onOpenProject }) => {
         {filteredProjects.length === 0 ? (
           <div className="rounded-2xl border border-white/[0.08] bg-[#0D121F] py-16 px-6 text-center">
             <p className="font-display text-lg font-semibold text-white mb-2">
-              Nenhum projeto encontrado
+              {copy.emptyTitle}
             </p>
-            <p className="text-sm text-slate-400 mb-6">
-              Tente outro termo de busca ou volte para todas as categorias.
-            </p>
+            <p className="text-sm text-slate-400 mb-6">{copy.emptyDesc}</p>
             <button
               type="button"
               onClick={() => {
-                setActiveCategory('Todos');
+                setActiveCategory('__ALL__');
                 setSearchQuery('');
               }}
               className="px-4 py-2 text-xs font-semibold text-white bg-[#3B82F6] hover:bg-[#2563EB] rounded-lg transition-colors"
             >
-              Mostrar todos os projetos
+              {copy.showAll}
             </button>
           </div>
         ) : (

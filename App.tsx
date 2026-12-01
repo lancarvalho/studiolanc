@@ -3,6 +3,7 @@ import Header from './components/Header';
 import Hero from './components/Hero';
 import ProjectGrid from './components/ProjectGrid';
 import CapabilitiesSection from './components/CapabilitiesSection';
+import ExperienceSection from './components/ExperienceSection';
 import ContactSection from './components/ContactSection';
 import ProjectDetail from './components/ProjectDetail';
 import Footer from './components/Footer';
@@ -12,6 +13,11 @@ import AdminPanel from './components/Admin/AdminPanel';
 import Terms from './components/Legal/Terms';
 import Privacy from './components/Legal/Privacy';
 import { useApp } from './AppContext';
+import {
+  UI_COPY,
+  getLocalizedProject,
+  getLocalizedResumeMeta,
+} from './utils/i18n';
 
 export type ViewState =
   | 'landing'
@@ -40,7 +46,7 @@ function updateMetaTag(selector: string, attribute: 'content' | 'href', value: s
 }
 
 const App: React.FC = () => {
-  const { profile, projects, resume, authUser, isAuthLoading, signOut } = useApp();
+  const { profile, projects, resume, language, authUser, isAuthLoading, signOut } = useApp();
   const isAuthenticated = Boolean(authUser);
 
   const resolveRouteFromPath = useCallback(
@@ -52,7 +58,12 @@ const App: React.FC = () => {
       if (projectSlug) {
         return { view: 'project', projectId: projectSlug };
       }
-      if (path === customResumePath || path === '/curriculo' || path === '/cv') {
+      if (
+        path === customResumePath ||
+        path === '/curriculo' ||
+        path === '/cv' ||
+        path === '/resume'
+      ) {
         return { view: 'resume', projectId: null };
       }
       if (path === '/termos') return { view: 'terms', projectId: null };
@@ -155,32 +166,34 @@ const App: React.FC = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, [resolveRouteFromPath, isAuthenticated]);
 
-  // Dynamic SEO title, description, OpenGraph, Twitter & canonical URL sync
+  // Dynamic bilingual SEO title, description, OpenGraph, Twitter & canonical URL sync
   useEffect(() => {
+    const seoCopy = UI_COPY[language].seo;
     const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
-    let pageTitle = `Lanc Studio — ${profile.name} | Desenvolvedor Fullstack`;
-    let pageDesc =
-      'Portfólio de Luiz Carvalho (Lanc Studio), Desenvolvedor Fullstack especialista em React, TypeScript e Node.js. Explore estudos de caso, currículo em PDF e entre em contato.';
+    let pageTitle = seoCopy.defaultTitle(profile.name);
+    let pageDesc: string = seoCopy.defaultDesc;
 
     if (view === 'project' && activeProjectId) {
-      const matched = projects.find(
+      const rawMatch = projects.find(
         (p) => p.id.toLowerCase() === activeProjectId.toLowerCase()
       );
-      if (matched) {
-        pageTitle = `${matched.name} — Estudo de Caso | Lanc Studio`;
-        pageDesc = `${matched.description} Estudo de caso completo desenvolvido por ${profile.name}.`;
+      if (rawMatch) {
+        const localized = getLocalizedProject(rawMatch, language);
+        pageTitle = seoCopy.caseStudyTitle(localized.name);
+        pageDesc = seoCopy.caseStudyDesc(localized.description, profile.name);
       } else {
-        pageTitle = `Projeto não encontrado | Lanc Studio`;
+        pageTitle = seoCopy.notFoundTitle;
       }
     } else if (view === 'resume') {
-      pageTitle = `${resume.title} | Lanc Studio`;
-      pageDesc = `Consulte ou baixe o currículo profissional em PDF de ${profile.name} diretamente no Lanc Studio.`;
+      const localizedResume = getLocalizedResumeMeta(resume, language);
+      pageTitle = `${localizedResume.title} | Lanc Studio`;
+      pageDesc = seoCopy.resumeDesc(profile.name);
     } else if (view === 'admin' || view === 'login') {
-      pageTitle = `Painel Admin | Lanc Studio`;
+      pageTitle = seoCopy.adminTitle;
     } else if (view === 'terms') {
-      pageTitle = `Termos de Uso | Lanc Studio`;
+      pageTitle = seoCopy.termsTitle;
     } else if (view === 'privacy') {
-      pageTitle = `Privacidade | Lanc Studio`;
+      pageTitle = seoCopy.privacyTitle;
     }
 
     document.title = pageTitle;
@@ -191,7 +204,7 @@ const App: React.FC = () => {
     updateMetaTag('meta[property="og:description"]', 'content', pageDesc);
     updateMetaTag('meta[name="twitter:title"]', 'content', pageTitle);
     updateMetaTag('meta[name="twitter:description"]', 'content', pageDesc);
-  }, [view, activeProjectId, profile.name, projects, resume.title]);
+  }, [view, activeProjectId, profile.name, projects, resume, language]);
 
   const handleLogout = async () => {
     await signOut();
@@ -238,6 +251,7 @@ const App: React.FC = () => {
             />
             <ProjectGrid onOpenProject={navigateToProject} />
             <CapabilitiesSection />
+            <ExperienceSection onOpenResume={() => navigateTo('resume')} />
             <ContactSection onOpenResume={() => navigateTo('resume')} />
           </>
         )}
