@@ -1,73 +1,158 @@
-
 import React, { useState } from 'react';
-import { LayoutDashboard, FolderKanban, UserCog, LogOut, ChevronLeft } from 'lucide-react';
+import {
+  LayoutDashboard,
+  FolderKanban,
+  FileText,
+  UserCog,
+  LogOut,
+  ChevronLeft,
+  Menu,
+  X,
+} from 'lucide-react';
 import AdminDashboard from './AdminDashboard';
 import AdminProjects from './AdminProjects';
+import AdminResume from './AdminResume';
 import AdminSettings from './AdminSettings';
+import Logo from '../Logo';
 
 interface AdminPanelProps {
   onLogout: () => void;
   onExit: () => void;
+  onOpenResume: () => void;
 }
 
-const AdminPanel: React.FC<AdminPanelProps> = ({ onLogout, onExit }) => {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'projects' | 'settings'>('dashboard');
+export type AdminTab = 'dashboard' | 'projects' | 'resume' | 'settings';
+
+const AdminPanel: React.FC<AdminPanelProps> = ({ onLogout, onExit, onOpenResume }) => {
+  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'dashboard', label: 'Visão Geral', icon: <LayoutDashboard size={18} /> },
+    { id: 'projects', label: 'Projetos', icon: <FolderKanban size={18} /> },
+    { id: 'resume', label: 'Currículo (PDF)', icon: <FileText size={18} /> },
+    { id: 'settings', label: 'Perfil', icon: <UserCog size={18} /> },
+  ];
+
+  const handleSelectTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+  };
 
   return (
-    <div className="min-h-screen bg-[#0B0F1A] text-slate-100 flex">
-      {/* Sidebar */}
-      <aside className="w-64 border-r border-white/10 bg-[#0f172a] flex flex-col">
-        <div className="p-6 flex items-center gap-2 border-b border-white/10">
-          <div className="w-8 h-8 bg-[#3B82F6] rounded-lg flex items-center justify-center font-black">L</div>
-          <span className="font-bold tracking-tight">Admin Lanc</span>
+    <div className="min-h-screen bg-[#070A12] text-slate-100 flex flex-col lg:flex-row">
+      {/* Mobile Header */}
+      <header className="lg:hidden flex items-center justify-between px-4 h-16 bg-[#0A0F1A] border-b border-white/[0.08] sticky top-0 z-40">
+        <div className="flex items-center gap-2.5">
+          <Logo className="w-7 h-7" />
+          <span className="font-display font-bold text-base text-white">Admin Lanc</span>
         </div>
-        
-        <nav className="flex-1 p-4 space-y-2">
-          <button 
-            onClick={() => setActiveTab('dashboard')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === 'dashboard' ? 'bg-[#3B82F6] text-white' : 'text-slate-400 hover:bg-white/5'}`}
-          >
-            <LayoutDashboard size={20} />
-            Dashboard
-          </button>
-          <button 
-            onClick={() => setActiveTab('projects')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === 'projects' ? 'bg-[#3B82F6] text-white' : 'text-slate-400 hover:bg-white/5'}`}
-          >
-            <FolderKanban size={20} />
-            Projetos
-          </button>
-          <button 
-            onClick={() => setActiveTab('settings')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === 'settings' ? 'bg-[#3B82F6] text-white' : 'text-slate-400 hover:bg-white/5'}`}
-          >
-            <UserCog size={20} />
-            Perfil
-          </button>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-label="Alternar menu administrativo"
+          className="p-2 text-slate-300 hover:text-white hover:bg-white/5 rounded-lg"
+        >
+          {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+      </header>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden bg-[#0A0F1A] border-b border-white/[0.08] p-4 space-y-1">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleSelectTab(item.id)}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                activeTab === item.id
+                  ? 'bg-[#3B82F6] text-white'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              {item.icon}
+              {item.label}
+            </button>
+          ))}
+          <div className="pt-3 mt-3 border-t border-white/[0.08] flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onExit}
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 bg-white/5"
+            >
+              <ChevronLeft size={16} />
+              Voltar ao Site
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-red-400 bg-red-500/10"
+            >
+              <LogOut size={16} />
+              Sair
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 shrink-0 border-r border-white/[0.08] bg-[#0A0F1A] flex-col sticky top-0 h-screen">
+        <div className="px-6 h-[72px] flex items-center gap-3 border-b border-white/[0.08]">
+          <Logo className="w-7 h-7" />
+          <span className="font-display font-bold tracking-tight text-white">
+            Admin <span className="text-slate-400 font-medium">Lanc</span>
+          </span>
+        </div>
+
+        <nav className="flex-1 p-4 space-y-1.5">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+                activeTab === item.id
+                  ? 'bg-[#3B82F6] text-white'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              {item.icon}
+              {item.label}
+            </button>
+          ))}
         </nav>
 
-        <div className="p-4 border-t border-white/10 space-y-2">
-          <button 
+        <div className="p-4 border-t border-white/[0.08] space-y-1.5">
+          <button
+            type="button"
             onClick={onExit}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-white/5 transition-all"
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
           >
-            <ChevronLeft size={20} />
+            <ChevronLeft size={18} />
             Voltar ao Site
           </button>
-          <button 
+          <button
+            type="button"
             onClick={onLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-400/10 transition-all"
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
           >
-            <LogOut size={20} />
+            <LogOut size={18} />
             Sair
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-10">
-        {activeTab === 'dashboard' && <AdminDashboard />}
+      <main className="flex-1 overflow-y-auto p-6 sm:p-10">
+        {activeTab === 'dashboard' && (
+          <AdminDashboard
+            onNavigateTab={setActiveTab}
+            onOpenResume={onOpenResume}
+          />
+        )}
         {activeTab === 'projects' && <AdminProjects />}
+        {activeTab === 'resume' && <AdminResume onOpenResume={onOpenResume} />}
         {activeTab === 'settings' && <AdminSettings />}
       </main>
     </div>

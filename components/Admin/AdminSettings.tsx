@@ -1,7 +1,6 @@
-
 import React, { useState } from 'react';
 import { useApp } from '../../AppContext';
-import { Save, User, Laptop, Globe, Share2 } from 'lucide-react';
+import { Save, Check } from 'lucide-react';
 
 const AdminSettings: React.FC = () => {
   const { profile, updateProfile } = useApp();
@@ -12,106 +11,131 @@ const AdminSettings: React.FC = () => {
     e.preventDefault();
     updateProfile(formData);
     setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
+    setTimeout(() => setIsSaved(false), 2600);
   };
 
   return (
-    <div className="max-w-4xl">
-      <h1 className="text-3xl font-bold mb-8">Configurações de Perfil</h1>
-      
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* Seção Identidade */}
-        <section className="bg-slate-900 border border-white/10 rounded-2xl p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <User className="text-[#3B82F6]" />
-            <h2 className="text-xl font-bold">Identidade</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="max-w-4xl space-y-8">
+      <div className="pb-6 border-b border-white/[0.08]">
+        <p className="text-xs font-mono text-slate-400 mb-1.5">Identidade Pública</p>
+        <h1 className="font-display text-3xl font-bold text-white">Configurações de Perfil</h1>
+        <p className="text-sm text-slate-400 mt-1">
+          Atualize as informações exibidas no cabeçalho, hero, rodapé e no PDF automático.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <section className="bg-[#0D121F] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
+          <h2 className="font-display text-lg font-semibold text-white">Identidade</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div>
-              <label className="block text-sm font-medium text-slate-400 mb-2">Nome Público</label>
-              <input 
+              <label className="block text-xs font-medium text-slate-400 mb-2">
+                Nome Público
+              </label>
+              <input
                 value={formData.name}
-                onChange={e => setFormData({...formData, name: e.target.value})}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#3B82F6]"
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-400 mb-2">E-mail de Contato</label>
-              <input 
+              <label className="block text-xs font-medium text-slate-400 mb-2">
+                E-mail de Contato
+              </label>
+              <input
                 value={formData.email}
-                onChange={e => setFormData({...formData, email: e.target.value})}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#3B82F6]"
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-2">
+                Localização
+              </label>
+              <input
+                value={formData.location || ''}
+                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                placeholder="Belo Horizonte, Brasil"
+                className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
               />
             </div>
           </div>
         </section>
 
-        {/* Seção Conteúdo */}
-        <section className="bg-slate-900 border border-white/10 rounded-2xl p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <Laptop className="text-[#3B82F6]" />
-            <h2 className="text-xl font-bold">Conteúdo do Hero</h2>
+        <section className="bg-[#0D121F] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
+          <h2 className="font-display text-lg font-semibold text-white">Conteúdo do Hero</h2>
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-2">
+              Título Principal
+            </label>
+            <input
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+            />
           </div>
-          <div className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-slate-400 mb-2">Título Principal (impactante)</label>
-              <input 
-                value={formData.title}
-                onChange={e => setFormData({...formData, title: e.target.value})}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#3B82F6]"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-400 mb-2">Subtítulo (Profissão/Cargo)</label>
-              <input 
-                value={formData.subtitle}
-                onChange={e => setFormData({...formData, subtitle: e.target.value})}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#3B82F6]"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-400 mb-2">Bio / Resumo Profissional</label>
-              <textarea 
-                rows={4}
-                value={formData.bio}
-                onChange={e => setFormData({...formData, bio: e.target.value})}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#3B82F6] resize-none"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-2">
+              Subtítulo (Cargo / Especialidade)
+            </label>
+            <input
+              value={formData.subtitle}
+              onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
+              className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-2">
+              Bio / Resumo Profissional
+            </label>
+            <textarea
+              rows={4}
+              value={formData.bio}
+              onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+              className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-3 text-sm text-white outline-none transition-colors resize-none"
+            />
           </div>
         </section>
 
-        {/* Seção Links Sociais */}
-        <section className="bg-slate-900 border border-white/10 rounded-2xl p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <Share2 className="text-[#3B82F6]" />
-            <h2 className="text-xl font-bold">Links & Redes</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section className="bg-[#0D121F] border border-white/[0.08] rounded-2xl p-6 sm:p-8 space-y-5">
+          <h2 className="font-display text-lg font-semibold text-white">Links e Redes</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium text-slate-400 mb-2">GitHub URL</label>
-              <input 
+              <label className="block text-xs font-medium text-slate-400 mb-2">
+                GitHub URL
+              </label>
+              <input
                 value={formData.githubUrl}
-                onChange={e => setFormData({...formData, githubUrl: e.target.value})}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#3B82F6]"
+                onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
+                className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-400 mb-2">LinkedIn URL</label>
-              <input 
+              <label className="block text-xs font-medium text-slate-400 mb-2">
+                LinkedIn URL
+              </label>
+              <input
                 value={formData.linkedinUrl}
-                onChange={e => setFormData({...formData, linkedinUrl: e.target.value})}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#3B82F6]"
+                onChange={(e) => setFormData({ ...formData, linkedinUrl: e.target.value })}
+                className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
               />
             </div>
           </div>
         </section>
 
         <div className="flex items-center justify-end gap-4">
-          {isSaved && <span className="text-green-500 font-medium">Configurações salvas!</span>}
-          <button type="submit" className="px-10 py-4 bg-[#3B82F6] hover:bg-blue-600 text-white font-bold rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-blue-500/20">
-            <Save size={20} />
-            Salvar Tudo
+          {isSaved && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+              <Check size={14} />
+              Configurações salvas
+            </span>
+          )}
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-colors"
+          >
+            <Save size={16} />
+            Salvar Alterações
           </button>
         </div>
       </form>

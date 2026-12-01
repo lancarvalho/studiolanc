@@ -1,73 +1,174 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Header from './components/Header';
 import Hero from './components/Hero';
 import ProjectGrid from './components/ProjectGrid';
+import CapabilitiesSection from './components/CapabilitiesSection';
 import Footer from './components/Footer';
+import ResumeViewer from './components/ResumeViewer';
 import Login from './components/Admin/Login';
 import AdminPanel from './components/Admin/AdminPanel';
 import Terms from './components/Legal/Terms';
 import Privacy from './components/Legal/Privacy';
+import { useApp } from './AppContext';
 
-type ViewState = 'landing' | 'login' | 'admin' | 'terms' | 'privacy';
+export type ViewState = 'landing' | 'resume' | 'login' | 'admin' | 'terms' | 'privacy';
+
+function normalizePathname(pathname: string): string {
+  const cleaned = pathname.replace(/\/+$/, '');
+  return cleaned === '' ? '/' : cleaned.toLowerCase();
+}
 
 const App: React.FC = () => {
-  const [view, setView] = useState<ViewState>('landing');
+  const { profile, resume } = useApp();
+
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return localStorage.getItem('lanc_auth') === 'true';
   });
 
+  const resolveViewFromPath = useCallback(
+    (pathname: string, authed: boolean): ViewState => {
+      const path = normalizePathname(pathname);
+      const customResumePath = `/${resume.slug.toLowerCase()}`;
+
+      if (path === customResumePath || path === '/curriculo' || path === '/cv') {
+        return 'resume';
+      }
+      if (path === '/termos') return 'terms';
+      if (path === '/privacidade') return 'privacy';
+      if (path === '/admin' || path === '/login') {
+        return authed ? 'admin' : 'login';
+      }
+      return 'landing';
+    },
+    [resume.slug]
+  );
+
+  const [view, setView] = useState<ViewState>(() =>
+    resolveViewFromPath(window.location.pathname, localStorage.getItem('lanc_auth') === 'true')
+  );
+
+  const getPathForView = useCallback(
+    (targetView: ViewState): string => {
+      switch (targetView) {
+        case 'resume':
+          return `/${resume.slug}`;
+        case 'terms':
+          return '/termos';
+        case 'privacy':
+          return '/privacidade';
+        case 'admin':
+        case 'login':
+          return '/admin';
+        case 'landing':
+        default:
+          return '/';
+      }
+    },
+    [resume.slug]
+  );
+
+  const navigateTo = useCallback(
+    (newView: ViewState) => {
+      const effectiveView = newView === 'admin' && !isAuthenticated ? 'login' : newView;
+      const targetPath = getPathForView(effectiveView);
+
+      if (normalizePathname(window.location.pathname) !== normalizePathname(targetPath)) {
+        try {
+          window.history.pushState({ view: effectiveView }, '', targetPath);
+        } catch {
+          // Fallback safely if History API is restricted in sandboxed contexts
+        }
+      }
+
+      setView(effectiveView);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    },
+    [getPathForView, isAuthenticated]
+  );
+
+  // Sync with browser Back / Forward buttons
   useEffect(() => {
-    if (view === 'admin' && !isAuthenticated) {
-      setView('login');
+    const onPopState = () => {
+      setView(resolveViewFromPath(window.location.pathname, isAuthenticated));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [resolveViewFromPath, isAuthenticated]);
+
+  // Keep page title crisp and accurate for each friendly route
+  useEffect(() => {
+    if (view === 'resume') {
+      document.title = `${resume.title} | Lanc Studio`;
+    } else if (view === 'admin' || view === 'login') {
+      document.title = `Painel Admin | Lanc Studio`;
+    } else if (view === 'terms') {
+      document.title = `Termos de Uso | Lanc Studio`;
+    } else if (view === 'privacy') {
+      document.title = `Privacidade | Lanc Studio`;
+    } else {
+      document.title = `Lanc Studio | ${profile.name}`;
     }
-    // Scroll para o topo ao mudar de página
-    window.scrollTo(0, 0);
-  }, [view, isAuthenticated]);
+  }, [view, profile.name, resume.title]);
 
   const handleLogin = (success: boolean) => {
     if (success) {
       setIsAuthenticated(true);
       localStorage.setItem('lanc_auth', 'true');
-      setView('admin');
+      navigateTo('admin');
     }
   };
 
   const handleLogout = () => {
     setIsAuthenticated(false);
     localStorage.removeItem('lanc_auth');
-    setView('landing');
-  };
-
-  const navigateTo = (newView: ViewState) => {
-    setView(newView);
+    navigateTo('landing');
   };
 
   if (view === 'login') {
-    return <Login onLogin={handleLogin} onBack={() => setView('landing')} />;
+    return <Login onLogin={handleLogin} onBack={() => navigateTo('landing')} />;
   }
 
   if (view === 'admin') {
-    return <AdminPanel onLogout={handleLogout} onExit={() => setView('landing')} />;
+    return (
+      <AdminPanel
+        onLogout={handleLogout}
+        onExit={() => navigateTo('landing')}
+        onOpenResume={() => navigateTo('resume')}
+      />
+    );
   }
 
   return (
-    <div className="min-h-screen text-slate-100 selection:bg-[#3B82F6] selection:text-white bg-[#0f172a] flex flex-col">
-      <Header 
-        onAdminClick={() => setView(isAuthenticated ? 'admin' : 'login')} 
-        onHomeClick={() => setView('landing')}
+    <div className="min-h-screen text-slate-100 selection:bg-[#3B82F6] selection:text-white bg-[#070A12] flex flex-col">
+      <Header
+        activeView={view}
+        onAdminClick={() => navigateTo(isAuthenticated ? 'admin' : 'login')}
+        onHomeClick={() => navigateTo('landing')}
+        onResumeClick={() => navigateTo('resume')}
       />
+
       <main className="flex-grow">
         {view === 'landing' && (
           <>
-            <Hero />
+            <Hero onOpenResume={() => navigateTo('resume')} />
             <ProjectGrid />
+            <CapabilitiesSection onOpenResume={() => navigateTo('resume')} />
           </>
         )}
-        {view === 'terms' && <Terms />}
-        {view === 'privacy' && <Privacy />}
+        {view === 'resume' && (
+          <ResumeViewer
+            onBack={() => navigateTo('landing')}
+            onOpenAdmin={() => navigateTo(isAuthenticated ? 'admin' : 'login')}
+          />
+        )}
+        {view === 'terms' && <Terms onBack={() => navigateTo('landing')} />}
+        {view === 'privacy' && <Privacy onBack={() => navigateTo('landing')} />}
       </main>
-      <Footer onNavigate={navigateTo} />
+
+      <Footer
+        onNavigate={navigateTo}
+        onAdminClick={() => navigateTo(isAuthenticated ? 'admin' : 'login')}
+      />
     </div>
   );
 };

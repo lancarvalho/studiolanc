@@ -1,46 +1,72 @@
-
 import React from 'react';
+import { ArrowLeft } from 'lucide-react';
 
-const Terms: React.FC = () => {
+interface TermsProps {
+  onBack?: () => void;
+}
+
+const Terms: React.FC<TermsProps> = ({ onBack }) => {
   return (
-    <div className="pt-32 pb-20 px-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="max-w-4xl mx-auto prose prose-invert">
-        <h1 className="text-4xl md:text-5xl font-black text-white mb-8">Termos de Uso</h1>
-        <p className="text-slate-400 mb-12">Última atualização: Maio de 2024</p>
-        
-        <div className="space-y-12">
+    <div className="pt-28 pb-20 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-white transition-colors mb-8"
+          >
+            <ArrowLeft size={16} />
+            Voltar ao Portfólio
+          </button>
+        )}
+
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-white mb-3">
+          Termos de Uso
+        </h1>
+        <p className="text-sm text-slate-400 mb-12 pb-6 border-b border-white/[0.08]">
+          Lanc Studio · Última atualização em 2026
+        </p>
+
+        <div className="space-y-10 text-slate-300 leading-relaxed">
           <section>
-            <h2 className="text-2xl font-bold text-[#3B82F6] mb-4">1. Aceitação dos Termos</h2>
-            <p className="text-slate-300 leading-relaxed">
-              Ao acessar o site Lanc Studio, você concorda em cumprir estes termos de serviço, todas as leis e regulamentos aplicáveis ​​e concorda que é responsável pelo cumprimento de todas as leis locais aplicáveis. Se você não concordar com algum destes termos, está proibido de usar ou acessar este site.
+            <h2 className="font-display text-xl font-semibold text-white mb-3">
+              1. Aceitação dos Termos
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300/90">
+              Ao acessar o site Lanc Studio, você concorda em cumprir estes termos de serviço, todas as leis e regulamentos aplicáveis e concorda que é responsável pelo cumprimento de todas as leis locais aplicáveis.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-[#3B82F6] mb-4">2. Uso de Licença</h2>
-            <p className="text-slate-300 leading-relaxed">
-              É concedida permissão para baixar temporariamente uma cópia dos materiais (informações ou software) no site Lanc Studio, apenas para visualização pessoal e não comercial transitória. Esta é a concessão de uma licença, não uma transferência de título e, sob esta licença, você não pode: 
+            <h2 className="font-display text-xl font-semibold text-white mb-3">
+              2. Uso de Licença
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300/90">
+              É concedida permissão para visualizar e baixar documentos públicos disponibilizados no site Lanc Studio (como o currículo profissional em PDF) apenas para fins de avaliação profissional e visualização pessoal transitória. Sob esta licença, você não pode:
             </p>
-            <ul className="list-disc pl-6 mt-4 text-slate-300 space-y-2">
-              <li>Modificar ou copiar os materiais;</li>
-              <li>Usar os materiais para qualquer finalidade comercial ou para exibição pública (comercial ou não comercial);</li>
-              <li>Tentar descompilar ou fazer engenharia reversa de qualquer software contido no site Lanc Studio;</li>
-              <li>Remover quaisquer direitos autorais ou outras notações de propriedade dos materiais; ou</li>
-              <li>Transferir os materiais para outra pessoa ou 'espelhar' os materiais em qualquer outro servidor.</li>
+            <ul className="list-disc pl-6 mt-4 space-y-2 text-sm sm:text-base text-slate-400">
+              <li>Modificar ou redistribuir os materiais como próprios;</li>
+              <li>Usar os materiais para finalidade comercial sem autorização prévia;</li>
+              <li>Remover direitos autorais ou créditos originais dos projetos apresentados;</li>
+              <li>Espelhar integralmente a plataforma em outro servidor sem consentimento.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-[#3B82F6] mb-4">3. Isenção de Responsabilidade</h2>
-            <p className="text-slate-300 leading-relaxed">
-              Os materiais no site da Lanc Studio são fornecidos 'como estão'. Lanc Studio não oferece garantias, expressas ou implícitas, e, por este meio, isenta e nega todas as outras garantias, incluindo, sem limitação, garantias implícitas ou condições de comercialização, adequação a um fim específico ou não violação de propriedade intelectual ou outra violação de direitos.
+            <h2 className="font-display text-xl font-semibold text-white mb-3">
+              3. Isenção de Responsabilidade
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300/90">
+              Os materiais e demonstrações no site da Lanc Studio são fornecidos como demonstração de portfólio. Links externos levam a ambientes independentes mantidos em plataformas de terceiros.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-[#3B82F6] mb-4">4. Limitações</h2>
-            <p className="text-slate-300 leading-relaxed">
-              Em nenhum caso o Lanc Studio ou seus fornecedores serão responsáveis ​​por quaisquer danos (incluindo, sem limitação, danos por perda de dados ou lucro ou devido a interrupção dos negócios) decorrentes do uso ou da incapacidade de usar os materiais em Lanc Studio.
+            <h2 className="font-display text-xl font-semibold text-white mb-3">
+              4. Limitações
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300/90">
+              Em nenhum caso o Lanc Studio será responsável por danos indiretos decorrentes do uso ou da indisponibilidade temporária das demonstrações exibidas neste portfólio.
             </p>
           </section>
         </div>

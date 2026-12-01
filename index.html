@@ -20,35 +20,85 @@
     <meta property="twitter:title" content="Lanc Studio | Luiz Carvalho" />
     <meta property="twitter:description" content="Um portfólio de alta performance para Luiz Carvalho, Desenvolvedor Fullstack & Inovação, com estética dark mode moderna e thumbnails de projetos automáticas." />
     <meta property="twitter:image" content="https://studiolanc.vercel.app/studiolanc_og-image.jpg" />
-    
+
     <!-- PWA & Icons -->
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/logo.svg" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#3B82F6" />
+    <meta name="theme-color" content="#070A12" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet" />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['"Bricolage Grotesque"', 'sans-serif'],
+              sans: ['"DM Sans"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+            colors: {
+              canvas: '#070A12',
+              surface: '#0D121F',
+              elevated: '#12192B',
+              brand: '#3B82F6',
+            },
+          },
+        },
+      };
+    </script>
+
     <style>
+      :root {
+        color-scheme: dark;
+      }
       body {
-        font-family: 'Inter', sans-serif;
-        background-color: #0f172a;
+        font-family: 'DM Sans', sans-serif;
+        background-color: #070A12;
+        color: #F8FAFC;
         margin: 0;
         padding: 0;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      h1, h2, h3, .font-display {
+        font-family: 'Bricolage Grotesque', sans-serif;
       }
       @keyframes blink {
         0%, 100% { opacity: 1; }
         50% { opacity: 0; }
       }
       .cursor-blink {
-        animation: blink 1s step-end infinite;
+        animation: blink 1.1s step-end infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cursor-blink {
+          animation: none;
+        }
+        * {
+          scroll-behavior: auto !important;
+        }
       }
       #root {
-        background-color: #0f172a;
+        background-color: #070A12;
         min-height: 100vh;
       }
+      .subtle-grid {
+        background-image:
+          linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 64px 64px;
+      }
     </style>
-  <script type="importmap">
+
+    <script type="importmap">
 {
   "imports": {
     "react": "https://esm.sh/react@^19.2.3",
@@ -60,8 +110,8 @@
   }
 }
 </script>
-</head>
-  <body class="bg-[#0f172a]">
+  </head>
+  <body class="bg-[#070A12] text-slate-100">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

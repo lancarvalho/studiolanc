@@ -1,19 +1,23 @@
-
 import React, { useState } from 'react';
 import { useApp } from '../../AppContext';
-import { Plus, Trash2, Edit2, X, Check, Link as LinkIcon } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, Check, Star } from 'lucide-react';
 import { Project } from '../../types';
 
 const AdminProjects: React.FC = () => {
   const { projects, addProject, deleteProject, editProject } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    category: 'Plataformas',
+    stackText: 'React, TypeScript, Node.js',
+    year: String(new Date().getFullYear()),
     githubUrl: '',
-    deployUrl: ''
+    deployUrl: '',
+    featured: false,
   });
 
   const handleOpenModal = (project?: Project) => {
@@ -22,16 +26,24 @@ const AdminProjects: React.FC = () => {
       setFormData({
         name: project.name,
         description: project.description,
+        category: project.category || 'Plataformas',
+        stackText: (project.stack || []).join(', '),
+        year: project.year || String(new Date().getFullYear()),
         githubUrl: project.githubUrl,
-        deployUrl: project.deployUrl
+        deployUrl: project.deployUrl,
+        featured: Boolean(project.featured),
       });
     } else {
       setEditingProject(null);
       setFormData({
         name: '',
         description: '',
+        category: 'Plataformas',
+        stackText: 'React, TypeScript',
+        year: String(new Date().getFullYear()),
         githubUrl: '',
-        deployUrl: ''
+        deployUrl: '',
+        featured: false,
       });
     }
     setIsModalOpen(true);
@@ -40,64 +52,133 @@ const AdminProjects: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const thumbnail = `https://s0.wp.com/mshots/v1/${formData.deployUrl}?w=800`;
-    
+    const stack = formData.stackText
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    const payload = {
+      name: formData.name.trim(),
+      description: formData.description.trim(),
+      category: formData.category.trim() || 'Plataformas',
+      stack,
+      year: formData.year.trim() || String(new Date().getFullYear()),
+      githubUrl: formData.githubUrl.trim(),
+      deployUrl: formData.deployUrl.trim(),
+      featured: formData.featured,
+      thumbnailUrl: thumbnail,
+    };
+
     if (editingProject) {
-      editProject({ ...editingProject, ...formData, thumbnailUrl: thumbnail });
+      editProject({ ...editingProject, ...payload });
     } else {
       addProject({
-        id: Math.random().toString(36).substr(2, 9),
-        ...formData,
-        thumbnailUrl: thumbnail
+        id: Math.random().toString(36).slice(2, 11),
+        ...payload,
       });
     }
     setIsModalOpen(false);
   };
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Projetos</h1>
-        <button 
+    <div className="max-w-5xl space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/[0.08]">
+        <div>
+          <p className="text-xs font-mono text-slate-400 mb-1.5">
+            Catálogo · <span className="tabular-nums">{projects.length}</span> projetos
+          </p>
+          <h1 className="font-display text-3xl font-bold text-white">Projetos</h1>
+        </div>
+        <button
+          type="button"
           onClick={() => handleOpenModal()}
-          className="flex items-center gap-2 px-6 py-3 bg-[#3B82F6] hover:bg-blue-600 text-white font-bold rounded-xl transition-all"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto"
         >
-          <Plus size={20} />
+          <Plus size={18} />
           Novo Projeto
         </button>
       </div>
 
-      <div className="bg-slate-900 border border-white/10 rounded-2xl overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-white/5 border-b border-white/10">
+      <div className="bg-[#0D121F] border border-white/[0.08] rounded-2xl overflow-x-auto">
+        <table className="w-full text-left min-w-[640px]">
+          <thead className="bg-[#0A0F1A] border-b border-white/[0.08]">
             <tr>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-400">Preview</th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-400">Nome</th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-400">Status</th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-400 text-right">Ações</th>
+              <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Preview</th>
+              <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Projeto</th>
+              <th className="px-6 py-3.5 text-xs font-medium text-slate-400">Categoria · Ano</th>
+              <th className="px-6 py-3.5 text-xs font-medium text-slate-400 text-right">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-white/[0.06]">
             {projects.map((project) => (
-              <tr key={project.id} className="hover:bg-white/2 transition-colors">
+              <tr key={project.id} className="hover:bg-white/[0.02] transition-colors">
                 <td className="px-6 py-4">
-                  <div className="w-20 aspect-video rounded-lg overflow-hidden bg-slate-800 border border-white/10">
-                    <img src={project.thumbnailUrl} className="w-full h-full object-cover" />
+                  <div className="w-20 aspect-[16/10] rounded-lg overflow-hidden bg-[#12192B] border border-white/[0.08]">
+                    <img
+                      src={project.thumbnailUrl}
+                      alt={project.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <p className="font-bold text-white">{project.name}</p>
-                  <p className="text-xs text-slate-500 truncate max-w-[200px]">{project.description}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-white text-sm">{project.name}</p>
+                    {project.featured && (
+                      <Star size={13} className="text-[#3B82F6] fill-[#3B82F6]" />
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-400 truncate max-w-[260px] mt-0.5">
+                    {project.description}
+                  </p>
                 </td>
-                <td className="px-6 py-4">
-                  <span className="px-3 py-1 bg-green-500/10 text-green-500 text-xs font-bold rounded-full">Publicado</span>
+                <td className="px-6 py-4 text-xs text-slate-400">
+                  <span>{project.category || 'Plataformas'}</span>
+                  <span aria-hidden="true" className="mx-1.5 text-slate-600">·</span>
+                  <span className="tabular-nums">{project.year || '2025'}</span>
                 </td>
-                <td className="px-6 py-4 text-right space-x-2">
-                  <button onClick={() => handleOpenModal(project)} className="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white">
-                    <Edit2 size={18} />
-                  </button>
-                  <button onClick={() => deleteProject(project.id)} className="p-2 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-500">
-                    <Trash2 size={18} />
-                  </button>
+                <td className="px-6 py-4 text-right">
+                  {confirmDeleteId === project.id ? (
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteProject(project.id);
+                          setConfirmDeleteId(null);
+                        }}
+                        className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg"
+                      >
+                        Confirmar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenModal(project)}
+                        aria-label={`Editar ${project.name}`}
+                        className="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition-colors"
+                      >
+                        <Edit2 size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(project.id)}
+                        aria-label={`Remover ${project.name}`}
+                        className="p-2 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
@@ -106,58 +187,138 @@ const AdminProjects: React.FC = () => {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-[#0B0F1A]/80 backdrop-blur-sm">
-          <div className="bg-[#0f172a] border border-white/10 rounded-3xl w-full max-w-xl p-8 shadow-2xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setIsModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#04060B]/85 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#0D121F] border border-white/10 rounded-2xl w-full max-w-xl p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto"
+          >
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold">{editingProject ? 'Editar Projeto' : 'Novo Projeto'}</h2>
-              <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white/5 rounded-full"><X /></button>
+              <h2 className="font-display text-2xl font-bold text-white">
+                {editingProject ? 'Editar Projeto' : 'Novo Projeto'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg"
+              >
+                <X size={18} />
+              </button>
             </div>
-            
-            <form onSubmit={handleSubmit} className="space-y-6">
+
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
-                <label className="block text-sm font-medium text-slate-400 mb-2">Nome do Projeto</label>
-                <input 
+                <label className="block text-xs font-medium text-slate-400 mb-2">
+                  Nome do Projeto
+                </label>
+                <input
                   required
                   value={formData.name}
-                  onChange={e => setFormData({...formData, name: e.target.value})}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-[#3B82F6] outline-none transition-all"
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
                   placeholder="Ex: Pauta Já"
                 />
               </div>
+
               <div>
-                <label className="block text-sm font-medium text-slate-400 mb-2">Descrição Curta</label>
-                <input 
+                <label className="block text-xs font-medium text-slate-400 mb-2">
+                  Descrição Curta
+                </label>
+                <textarea
                   required
+                  rows={2}
                   value={formData.description}
-                  onChange={e => setFormData({...formData, description: e.target.value})}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-[#3B82F6] outline-none transition-all"
-                  placeholder="Uma frase sobre o projeto"
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors resize-none"
+                  placeholder="Resumo claro do propósito e impacto do projeto"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-400 mb-2">Github URL</label>
-                  <input 
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    Categoria
+                  </label>
+                  <input
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
+                    placeholder="Ex: Plataformas, Cívico & Dados"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    Ano
+                  </label>
+                  <input
+                    value={formData.year}
+                    onChange={(e) => setFormData({ ...formData, year: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm font-mono text-white outline-none transition-colors"
+                    placeholder="2025"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-2">
+                  Tecnologias (separadas por vírgula)
+                </label>
+                <input
+                  value={formData.stackText}
+                  onChange={(e) => setFormData({ ...formData, stackText: e.target.value })}
+                  className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm font-mono text-white outline-none transition-colors"
+                  placeholder="React, TypeScript, Node.js"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    GitHub URL
+                  </label>
+                  <input
                     required
                     value={formData.githubUrl}
-                    onChange={e => setFormData({...formData, githubUrl: e.target.value})}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-[#3B82F6] outline-none transition-all"
+                    onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
                     placeholder="https://github.com/..."
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-400 mb-2">Deploy URL</label>
-                  <input 
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    Deploy URL
+                  </label>
+                  <input
                     required
                     value={formData.deployUrl}
-                    onChange={e => setFormData({...formData, deployUrl: e.target.value})}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 focus:border-[#3B82F6] outline-none transition-all"
+                    onChange={(e) => setFormData({ ...formData, deployUrl: e.target.value })}
+                    className="w-full bg-[#070A12] border border-white/10 focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-colors"
                     placeholder="https://meu-app.vercel.app"
                   />
                 </div>
               </div>
-              <button type="submit" className="w-full py-4 bg-[#3B82F6] hover:bg-blue-600 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2">
-                <Check size={20} />
+
+              <label className="flex items-center gap-3 p-3.5 rounded-xl bg-[#070A12] border border-white/[0.08] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={formData.featured}
+                  onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
+                  className="w-4 h-4 accent-[#3B82F6] rounded"
+                />
+                <span className="text-sm text-slate-200">
+                  Destacar este projeto no painel principal do Hero
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                className="w-full py-3.5 bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+              >
+                <Check size={18} />
                 {editingProject ? 'Salvar Alterações' : 'Criar Projeto'}
               </button>
             </form>
